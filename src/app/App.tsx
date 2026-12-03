@@ -66,6 +66,7 @@ export function App() {
       !(url.pathname.startsWith("/noticias/") || ["/", "/mapa", "/login", "/sobre", "/noticias", "/boletins", "/privacidade", "/termos", "/buscar", "/admin/usuarios", "/uploads-municipais", "/notificacoes-animais", "/primeiro-acesso", "/esqueci-senha", "/redefinir-senha", "/solicitar-acesso", "/confirmar-acesso", "/aceitar-convite"].includes(url.pathname))
     )
       return;
+    if (url.pathname === window.location.pathname && url.hash) return;
     event.preventDefault();
     window.history.pushState(null, "", url);
     setPath(url.pathname);

@@ -28,8 +28,29 @@ test("institutional home, links and browser history", async ({ page }) => {
 test("public About page renders the institutional fallback in demo", async ({ page }) => {
   await page.goto("/sobre");
   await expect(page.getByRole("heading", { name: "Sobre o NSS" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Instituições" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Instituições e hierarquia" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Como processamos os dados" })).toBeVisible();
+  await expect(page.getByText("Ver os 49 códigos do catálogo")).toBeVisible();
   await expect(page.getByText("UENF", { exact: true })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("não está conectada no modo demonstração");
+  await page.getByRole("link", { name: /Equipe$/ }).click();
+  await expect(page).toHaveURL(/#equipe$/);
+  await expect(page.getByRole("heading", { name: "Pessoas e funções" })).toBeInViewport();
+});
+
+test("public About page consumes the current team contract", async ({ page }) => {
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), "Este cenário usa o servidor API local, não o build prod-mock.");
+  await page.route("**/api/public/team", (route) => route.fulfill({ json: {
+    revision: 2,
+    team: [
+      { id: "visible-member", displayName: "Ana Silva", role: "Coordenação", description: "Equipe pública", photoAssetId: null, socialLinks: [], visible: true },
+      { id: "hidden-member", displayName: "Pessoa oculta", role: "Pesquisadora", description: null, photoAssetId: null, socialLinks: [], visible: false },
+    ],
+  } }));
+  await page.goto(`${process.env.PLAYWRIGHT_API_BASE_URL || "http://127.0.0.1:39174"}/sobre`);
+  await expect(page.getByRole("heading", { name: "Ana Silva" })).toBeVisible();
+  await expect(page.getByText("Pessoa oculta", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "História do núcleo" })).toBeVisible();
 });
 
 for (const [path, heading] of [["/noticias", "Notícias"], ["/boletins", "Boletins epidemiológicos"]] as const) {

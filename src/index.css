@@ -222,6 +222,67 @@
   .about-team article { @apply border-t border-[#e4ebef] pt-4; }
   .about-team article p + p { @apply mt-1; }
   .about-revision { @apply mt-4 text-xs text-nss-muted; }
+  .about-toc { @apply mt-6 p-5; }
+  .about-toc h2 { @apply mb-3 text-lg; }
+  .about-toc ol { @apply m-0 grid list-none gap-2 p-0; }
+  .about-toc a { @apply grid min-h-11 grid-cols-[30px_minmax(0,1fr)_20px] items-center gap-2 rounded-lg border border-nss-border px-3 py-2 text-sm no-underline; }
+  .about-toc a:hover { @apply border-nss-blue bg-[#f3f8fb]; }
+  .about-toc a span:first-child { @apply text-xs font-bold text-nss-muted; }
+  .about-section { @apply min-w-0 scroll-mt-5 rounded-xl border border-[#e0e7eb] bg-white p-5; }
+  .about-section > .section-label { @apply mb-2; }
+  .about-section h2 { @apply mb-3; }
+  .about-section h3 { @apply mb-2 mt-6; }
+  .about-section h2 + p, .about-section h3 + p { @apply mt-2; }
+  .about-section p + p { @apply mt-3; }
+  .about-section ul { @apply mt-3 list-disc pl-5; }
+  .about-section li { @apply mt-1.5 leading-relaxed; }
+  .about-history-note { @apply mt-3 border-l-4 border-nss-blue bg-[#f3f8fb] p-4 text-sm; }
+  .source-note { @apply mt-4 text-xs text-nss-muted; }
+  .institution-group { @apply mt-6; }
+  .institution-group > h3 { @apply mb-3 border-b border-nss-border pb-2; }
+  .institution-grid { @apply grid gap-3; }
+  .institution-card { @apply grid min-w-0 grid-cols-[86px_minmax(0,1fr)] items-center gap-3 rounded-lg border border-[#e5ebef] p-3; }
+  .institution-logo-frame { @apply grid min-h-[58px] place-items-center; }
+  .institution-logo-frame img { @apply max-h-14 max-w-full object-contain; }
+  .institution-wordmark { @apply font-serif text-lg font-semibold text-nss-ink; }
+  .institution-card strong { @apply text-sm; }
+  .institution-card p { @apply mt-1 text-xs text-nss-muted; }
+  .institution-card small { @apply mt-1 block text-[11px] text-nss-muted; }
+  .institutional-links { @apply mt-5 text-sm; }
+  .team-error { @apply mt-4 rounded-lg border border-[#b42318] bg-[#fff7f6] p-4 text-sm; }
+  .team-error button { @apply mt-3 min-h-11 rounded-lg border border-nss-border bg-white px-4 font-semibold text-nss-blue; }
+  .team-grid { @apply mt-5 grid gap-4; }
+  .team-member { @apply grid min-w-0 grid-cols-[64px_minmax(0,1fr)] items-start gap-4 p-4; }
+  .team-photo, .team-photo-fallback { @apply h-16 w-16 rounded-full object-cover; }
+  .team-photo-fallback { @apply grid place-items-center bg-[#eaf1f5] text-xl font-bold text-nss-blue; }
+  .team-member h3 { @apply mb-1; }
+  .team-member-content p { @apply mt-1 text-sm; }
+  .team-social-links { @apply col-span-full flex flex-wrap gap-x-4 gap-y-2; }
+  .team-social-links li { @apply break-all text-sm; }
+  .source-grid { @apply mt-4 grid gap-3; }
+  .source-card { @apply min-w-0 rounded-lg border border-[#e5ebef] p-4; }
+  .source-card h3 { @apply mt-0 text-base; }
+  .source-card p { @apply mt-2 text-sm; }
+  .source-card ul { @apply mt-3; }
+  .method-steps { @apply mt-3 grid gap-3; }
+  .method-step { @apply grid list-none grid-cols-[32px_minmax(0,1fr)] gap-3 rounded-lg border border-[#e5ebef] p-4; }
+  .method-step > span { @apply grid h-8 w-8 place-items-center rounded-full bg-nss-blue text-sm font-bold text-white; }
+  .method-step h4 { @apply text-sm font-bold; }
+  .method-step p { @apply mt-1 text-sm; }
+  .animal-methodology { @apply mt-6 rounded-lg border border-[#b9d6ca] bg-[#f3faf6] p-4; }
+  .animal-methodology h3 { @apply mt-2; }
+  .sinan-catalog { @apply mt-6 rounded-lg border border-nss-border p-4; }
+  .sinan-catalog h3 { @apply mt-0; }
+  .sinan-catalog summary { @apply min-h-11 cursor-pointer py-2 font-semibold text-nss-blue; }
+  .table-scroller { @apply mt-3 max-w-full overflow-x-auto rounded-lg border border-nss-border; }
+  .table-scroller table { @apply w-full border-collapse text-left text-sm; }
+  .table-scroller th, .table-scroller td { @apply border-b border-nss-border px-3 py-2; }
+  .table-scroller th { @apply bg-[#f3f8fb] font-semibold; }
+  .sinan-catalog .source-note { @apply mt-3; }
+  .methodology-cautions { @apply mt-5 rounded-lg border-l-4 border-[#b57917] bg-[#fff9ec] p-4; }
+  .methodology-cautions h3 { @apply mt-0; }
+  .methodology-cautions ul { @apply mb-0; }
+  .about-return { @apply mt-6 inline-block min-h-11 py-3 font-semibold; }
   .location { @apply mt-[22px]; }
   address { @apply not-italic leading-[1.8]; }
   .geography-selector { @apply mb-[22px] p-5; }
@@ -250,6 +311,13 @@
   .header p { @apply text-[13px]; }
   .map-heading { @apply px-7 pt-[26px]; }
   .home-grid { @apply grid-cols-2; }
+  .about-section { @apply p-7; }
+  .about-toc { @apply p-6; }
+  .about-toc ol { @apply grid-cols-2; }
+  .institution-grid { @apply grid-cols-2; }
+  .team-grid { @apply grid-cols-2; }
+  .source-grid { @apply grid-cols-2; }
+  .source-card:first-child { @apply col-span-2; }
   .home-section { @apply p-8; }
   .geography-fields { @apply grid-cols-[1fr_1fr_1.4fr]; }
   .location { @apply flex items-center justify-between gap-6; }
