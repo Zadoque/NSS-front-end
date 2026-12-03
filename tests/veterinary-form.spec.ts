@@ -4,14 +4,14 @@ import { login } from "./helpers";
 test("percorre as seis etapas da notificação veterinária sem persistir rascunho", async ({ page }) => {
   await page.route("**/api/v1/clinics*", (route) => route.fulfill({ json: { items: [{ id: "clinic-1", name: "Clínica NSS", cityIbge: "3304557" }] } }));
   await login(page);
-  await page.getByRole("button", { name: "Notificação animal" }).click();
+  await page.getByRole("link", { name: "Notificação animal" }).click();
   await expect(page).toHaveURL(/\/notificacoes-animais$/);
   await expect(page.getByRole("heading", { name: "Nova notificação veterinária" })).toBeVisible();
 
   await page.getByRole("combobox").first().selectOption("clinic-1");
   await page.getByRole("button", { name: "Próxima etapa" }).click();
-  await page.getByLabel("Espécie", { exact: true }).fill("1");
-  await page.getByLabel("Castração", { exact: true }).fill("1");
+  await page.getByLabel("Espécie", { exact: true }).selectOption("1");
+  await page.getByLabel("Castração", { exact: true }).selectOption("1");
   await page.getByRole("button", { name: "Próxima etapa" }).click();
   await page.getByLabel("Raça", { exact: true }).fill("SRD");
   await page.getByRole("button", { name: "Próxima etapa" }).click();
@@ -37,10 +37,10 @@ test("descarta o formulário quando outra aba troca a identidade da sessão", as
   await page.getByLabel("E-mail", { exact: true }).fill("one@nss.test");
   await page.getByLabel("Senha", { exact: true }).fill("password");
   await page.getByRole("button", { name: "Entrar" }).click();
-  await page.getByRole("button", { name: "Notificação animal" }).click();
+  await page.getByRole("link", { name: "Notificação animal" }).click();
   await page.getByRole("combobox").first().selectOption("clinic-1");
   await page.getByRole("button", { name: "Próxima etapa" }).click();
-  await page.getByLabel("Espécie", { exact: true }).fill("1");
+  await page.getByLabel("Espécie", { exact: true }).selectOption("1");
 
   const otherTab = await page.context().newPage();
   await otherTab.goto(`${base}/`);
