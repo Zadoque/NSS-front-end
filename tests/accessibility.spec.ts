@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { login } from "./helpers";
 
 test("home pública não tem violações WCAG automatizadas", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
@@ -28,10 +29,40 @@ test("navegação pública pode ser operada por teclado", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   await page.keyboard.press("Shift+Tab");
-  await expect(page.getByRole("link", { name: "Entrar" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Menu" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("dialog", { name: "Menu principal" });
+  await expect(menu).toBeVisible();
+  await menu.getByRole("link", { name: "Entrar" }).focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+});
+
+test("menu móvel fecha por Escape e toque fora, com retorno de foco", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: "Menu" });
+  const menu = page.getByRole("dialog", { name: "Menu principal" });
+  await trigger.click();
+  await expect(menu).toBeVisible();
+  await expect.poll(() => page.locator("body").evaluate(element => getComputedStyle(element).overflow)).toBe("hidden");
+  await page.keyboard.press("Escape");
+  await expect(menu).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await page.mouse.click(8, 8);
+  await expect(menu).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+});
+
+test("menu privado continua acessível em larguras entre navegação desktop e sidebar", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 900 });
+  await login(page);
+  const trigger = page.getByRole("button", { name: "Menu" });
+  await expect(trigger).toBeVisible();
+  await trigger.click();
+  await expect(page.getByRole("dialog", { name: "Menu principal" }).getByRole("link", { name: "Notificação animal" })).toBeVisible();
 });
 
 test("home mantém conteúdo utilizável em zoom de 200%", async ({ page }) => {

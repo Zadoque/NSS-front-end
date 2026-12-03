@@ -4,12 +4,17 @@ import { realAuth, type AuthClient } from "../features/auth/model/realAuth";
 import { isDemo, isProdMock } from "../features/dashboard/api/sources/dataSource";
 import { AppRoutes } from "./router/AppRoutes";
 import { useSession } from "../features/auth/model/useSession";
+import { PublicHeader } from "../shared/layout/PublicHeader";
+import { PublicFooter } from "../shared/layout/PublicFooter";
+import { AUTHENTICATED_LAYOUT_PATHS, isClientRoute, PUBLIC_LAYOUT_PATHS, ROUTES } from "../shared/navigation/routes";
 
 export function App() {
   const auth: AuthClient = isDemo ? mockAuth : realAuth;
   const [path, setPath] = useState(window.location.pathname);
   const { session, ready: authReady, logout: logoutSession } = useSession(auth, isDemo);
   const headingReady = path === "/" || authReady;
+  const publicLayout = PUBLIC_LAYOUT_PATHS.has(path) || path.startsWith(`${ROUTES.news}/`);
+  const sharedNavigation = publicLayout || AUTHENTICATED_LAYOUT_PATHS.has(path) || (path === ROUTES.login && !!session);
   useEffect(() => {
     const update = () => setPath(window.location.pathname);
     window.addEventListener("popstate", update);
@@ -61,10 +66,7 @@ export function App() {
     )
       return;
     const url = new URL(link.href);
-    if (
-      url.origin !== window.location.origin ||
-      !(url.pathname.startsWith("/noticias/") || ["/", "/mapa", "/login", "/sobre", "/noticias", "/boletins", "/privacidade", "/termos", "/buscar", "/admin/usuarios", "/uploads-municipais", "/notificacoes-animais", "/primeiro-acesso", "/esqueci-senha", "/redefinir-senha", "/solicitar-acesso", "/confirmar-acesso", "/aceitar-convite"].includes(url.pathname))
-    )
+    if (url.origin !== window.location.origin || !isClientRoute(url.pathname))
       return;
     if (url.pathname === window.location.pathname && url.hash) return;
     event.preventDefault();
@@ -89,7 +91,10 @@ export function App() {
   };
   return (
     <div onClick={followLink}>
-      <AppRoutes path={path} session={session} auth={auth} demo={isDemo} prodMock={isProdMock} go={go} logout={logout} />
+      {sharedNavigation && <PublicHeader path={path} session={session} onLogout={logout} />}
+      {sharedNavigation && (isDemo || isProdMock) && <div className="preview-banner"><div><span className="preview-label">PRÉVIA</span><span>Ambiente de demonstração. Nenhum formulário envia informações ao NSS.</span></div></div>}
+      {sharedNavigation ? <div id="main-content" tabIndex={-1}><AppRoutes path={path} session={session} auth={auth} demo={isDemo} prodMock={isProdMock} go={go} logout={logout} /></div> : <AppRoutes path={path} session={session} auth={auth} demo={isDemo} prodMock={isProdMock} go={go} logout={logout} />}
+      {sharedNavigation && <PublicFooter />}
     </div>
   );
 }

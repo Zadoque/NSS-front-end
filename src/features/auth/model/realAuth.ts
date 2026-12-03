@@ -1,4 +1,4 @@
-export type Session = { id?: number; email: string; displayName: string; permissions: string[] };
+export type Session = { id?: number; email: string; displayName: string; roles: string[]; permissions: string[] };
 export type AuthClient = {
   getSession(): Session | null;
   subscribe(listener: () => void): () => void;
@@ -10,7 +10,8 @@ export type AuthClient = {
 type LoginResponse = {
   accessToken?: string;
   token?: string;
-  user?: { id?: number; email?: string; name?: string; nome?: string };
+  user?: { id?: number; email?: string; name?: string; nome?: string; displayName?: string; roles?: string[]; permissions?: string[] };
+  roles?: string[];
   permissions?: string[];
 };
 
@@ -151,8 +152,9 @@ function setSession(response: LoginResponse): Session {
   session = {
     id: response.user?.id,
     email: response.user?.email ?? "",
-    displayName: response.user?.name ?? response.user?.nome ?? response.user?.email ?? "Usuário",
-    permissions: response.permissions ?? [],
+    displayName: response.user?.displayName ?? response.user?.name ?? response.user?.nome ?? response.user?.email ?? "Usuário",
+    roles: response.user?.roles ?? response.roles ?? [],
+    permissions: response.user?.permissions ?? response.permissions ?? [],
   };
   sessionSignal = currentSignal();
   remotePending = false;

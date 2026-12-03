@@ -1,6 +1,6 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { requestJson } from "../../../shared/api/http";
-import { BrandMark } from "../../../shared/brand/BrandMark";
 import { isDemo } from "../../dashboard/api/sources/dataSource";
 import { teamResponseSchema, type TeamMember } from "../api/teamSchemas";
 import {
@@ -30,9 +30,8 @@ function safeSocialUrl(value: string): string | null {
 }
 
 function TeamPhoto({ member }: { member: TeamMember }) {
-  if (!member.photoAssetId) {
-    return <div className="team-photo-fallback" aria-hidden="true">{member.displayName.slice(0, 1).toLocaleUpperCase("pt-BR")}</div>;
-  }
+  const [failed, setFailed] = useState(false);
+  if (!member.photoAssetId || failed) return <div className="team-photo-fallback" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="10" r="5" /><path d="M5 28c.8-6.2 4.8-9.5 11-9.5S26.2 21.8 27 28" /></svg></div>;
   return (
     <img
       className="team-photo"
@@ -40,6 +39,7 @@ function TeamPhoto({ member }: { member: TeamMember }) {
       alt={`Fotografia de ${member.displayName}`}
       loading="lazy"
       decoding="async"
+      onError={() => setFailed(true)}
     />
   );
 }
@@ -97,13 +97,6 @@ function TeamSection() {
 export function AboutPage() {
   return (
     <>
-      <header className="header">
-        <BrandMark />
-        <div><strong>Núcleo de Situação de Saúde</strong><p>UENF · Saúde e território</p></div>
-        <nav className="home-nav" aria-label="Navegação pública">
-          <a href="/">Início</a><a href="/noticias">Notícias</a><a href="/boletins">Boletins</a><a href="/login">Entrar</a>
-        </nav>
-      </header>
       <main className="about-page">
         <a className="back-home" href="/">← Voltar ao início</a>
         <div className="page-intro">
@@ -216,7 +209,6 @@ export function AboutPage() {
           </section>
         </div>
         <a className="about-return" href="#about-toc-heading">Voltar ao sumário de Sobre</a>
-        <footer>NSS / UENF <span>Conteúdo institucional estático; a equipe é atualizada após publicação pela chefia.</span></footer>
       </main>
     </>
   );

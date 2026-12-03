@@ -17,6 +17,8 @@ import { PublicSearchPage } from "../../features/home/pages/PublicSearchPage";
 import { PublicPostPage } from "../../features/home/pages/PublicPostPage";
 import { MunicipalUploadsPage } from "../../features/municipal/pages/MunicipalUploadsPage";
 import { RequirePermission, RequireSession } from "./guards";
+import { AuthenticatedShell } from "../../shared/layout/AuthenticatedShell";
+import { PROD_MOCK_BLOCKED_PATHS, ROUTES } from "../../shared/navigation/routes";
 
 type Props = {
   path: string;
@@ -30,28 +32,28 @@ type Props = {
 
 export function AppRoutes({ path, session, auth, demo, prodMock, go, logout }: Props) {
   const done = (next: string) => () => go(next);
-  if (prodMock && ["/primeiro-acesso", "/redefinir-senha", "/esqueci-senha", "/aceitar-convite", "/admin/usuarios", "/uploads-municipais"].includes(path.replace(/\/+$/, ""))) {
+  if (prodMock && PROD_MOCK_BLOCKED_PATHS.has(path.replace(/\/+$/, ""))) {
     return <main><h1>Recurso indisponível na demonstração</h1><p>Esta versão publica um snapshot de dados agregados e não cadastra usuários nem recebe senhas pessoais.</p><a href="/">Voltar à página inicial</a></main>;
   }
-  if (path === "/primeiro-acesso") return <FirstAccessPage onDone={done("/login")} />;
-  if (path === "/redefinir-senha") return <ResetPasswordPage onDone={done("/login")} />;
-  if (path === "/esqueci-senha") return <ForgotPasswordPage onBack={done("/login")} />;
-  if (path === "/solicitar-acesso") return <AccessRequestPage />;
-  if (path === "/confirmar-acesso") return <AccessVerificationPage />;
-  if (path === "/aceitar-convite") return <RequireSession session={session} fallback={<LoginPage auth={auth} demo={demo} onSuccess={done(`/aceitar-convite${window.location.hash}`)} />}><ClinicInvitationPage onDone={done("/notificacoes-animais")} /></RequireSession>;
-  if (path === "/sobre") return <AboutPage />;
-  if (path === "/noticias") return <PublicContentPage kind="posts" />;
-  if (path === "/boletins") return <PublicContentPage kind="bulletins" />;
-  if (path === "/privacidade") return <LegalPage slug="privacidade" title="Política de privacidade" />;
-  if (path === "/termos") return <LegalPage slug="termos" title="Termos de uso" />;
-  if (path === "/buscar") return <PublicSearchPage />;
-  if (path.startsWith("/noticias/") && path.length > "/noticias/".length) return <PublicPostPage slug={decodeURIComponent(path.slice("/noticias/".length))} />;
-  if (path === "/admin/usuarios") return <RequirePermission session={session} permission="USER_MANAGEMENT"><AdminUsersPage onBack={done("/mapa")} /></RequirePermission>;
-  if (path === "/uploads-municipais") return <RequirePermission session={session} permission="MUNICIPAL_UPLOAD"><MunicipalUploadsPage onBack={done("/mapa")} /></RequirePermission>;
-  if (path === "/notificacoes-animais") return <RequireSession session={session} fallback={<LoginPage auth={auth} demo={demo} onSuccess={done("/notificacoes-animais")} />}><VeterinaryNotificationPage key={session?.id ?? session?.email ?? "anonymous"} onBack={done("/mapa")} /></RequireSession>;
-  if (path === "/mapa" || path === "/login") return <RequireSession session={session} fallback={<LoginPage auth={auth} demo={demo} onSuccess={done("/mapa")} />}>
-    <DashboardPage onLogout={logout} onAdmin={session?.permissions.includes("USER_MANAGEMENT") ? done("/admin/usuarios") : undefined} onVeterinary={done("/notificacoes-animais")} onMunicipal={session?.permissions.includes("MUNICIPAL_UPLOAD") ? done("/uploads-municipais") : undefined} />
+  if (path === ROUTES.firstAccess) return <FirstAccessPage onDone={done(ROUTES.login)} />;
+  if (path === ROUTES.resetPassword) return <ResetPasswordPage onDone={done(ROUTES.login)} />;
+  if (path === ROUTES.forgotPassword) return <ForgotPasswordPage onBack={done(ROUTES.login)} />;
+  if (path === ROUTES.accessRequest) return <AccessRequestPage />;
+  if (path === ROUTES.accessVerification) return <AccessVerificationPage />;
+  if (path === ROUTES.clinicInvitation) return <RequireSession session={session} fallback={<LoginPage auth={auth} demo={demo} onSuccess={done(`${ROUTES.clinicInvitation}${window.location.hash}`)} />}><ClinicInvitationPage onDone={done(ROUTES.animalNotifications)} /></RequireSession>;
+  if (path === ROUTES.about) return <AboutPage />;
+  if (path === ROUTES.news) return <PublicContentPage kind="posts" />;
+  if (path === ROUTES.bulletins) return <PublicContentPage kind="bulletins" />;
+  if (path === ROUTES.privacy) return <LegalPage slug="privacidade" title="Política de privacidade" />;
+  if (path === ROUTES.terms) return <LegalPage slug="termos" title="Termos de uso" />;
+  if (path === ROUTES.search) return <PublicSearchPage />;
+  if (path.startsWith(`${ROUTES.news}/`) && path.length > `${ROUTES.news}/`.length) return <PublicPostPage slug={decodeURIComponent(path.slice(`${ROUTES.news}/`.length))} />;
+  if (path === ROUTES.users) return <RequirePermission session={session} permission="USER_MANAGEMENT">{session && <AuthenticatedShell path={path} session={session} onLogout={logout}><AdminUsersPage onBack={done(ROUTES.dashboard)} /></AuthenticatedShell>}</RequirePermission>;
+  if (path === ROUTES.municipalUploads) return <RequirePermission session={session} permission="MUNICIPAL_UPLOAD">{session && <AuthenticatedShell path={path} session={session} onLogout={logout}><MunicipalUploadsPage onBack={done(ROUTES.dashboard)} /></AuthenticatedShell>}</RequirePermission>;
+  if (path === ROUTES.animalNotifications) return <RequireSession session={session} fallback={<LoginPage auth={auth} demo={demo} onSuccess={done(ROUTES.animalNotifications)} />}>{session && <AuthenticatedShell path={path} session={session} onLogout={logout}><VeterinaryNotificationPage key={session.id ?? session.email} onBack={done(ROUTES.dashboard)} /></AuthenticatedShell>}</RequireSession>;
+  if (path === ROUTES.dashboard || path === ROUTES.login) return <RequireSession session={session} fallback={<LoginPage auth={auth} demo={demo} onSuccess={done(ROUTES.dashboard)} />}>
+    {session && <AuthenticatedShell path={ROUTES.dashboard} session={session} onLogout={logout}><DashboardPage /></AuthenticatedShell>}
   </RequireSession>;
-  if (path === "/") return <HomePage />;
-  return <main><h1>Página não encontrada</h1><a href="/">Voltar ao início</a></main>;
+  if (path === ROUTES.home) return <HomePage />;
+  return <main><h1>Página não encontrada</h1><a href={ROUTES.home}>Voltar ao início</a></main>;
 }

@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isDemo, isProdMock } from "./api/sources/dataSource";
-import { BrandMark } from "../../shared/brand/BrandMark";
 import { mapViews } from "./geography/maps";
 import { useDashboardModel } from "./hooks/useDashboardModel";
 import { GeographicMap } from "./components/GeographicMap";
@@ -13,7 +12,7 @@ import { MobileDashboardContext } from "./components/MobileDashboardContext";
 import { MobileDashboardNav, type MobileDashboardTab } from "./components/MobileDashboardNav";
 import { DashboardViewSwitcher, type DashboardView } from "./components/DashboardViewSwitcher";
 import { DashboardAnalyticsViews } from "./components/DashboardAnalyticsViews";
-export function DashboardPage({ onLogout, onAdmin, onVeterinary, onMunicipal }: { onLogout: () => void; onAdmin?: () => void; onVeterinary?: () => void; onMunicipal?: () => void }) {
+export function DashboardPage() {
   const { navigation, mapLevel, selectedGeography, select, navigate, goBack, skipDistricts, metadata, filters, query, districtQuery, items, municipal, territorial, selectionInfo, panel, municipalityOnly } = useDashboardModel();
   const [mobileTab, setMobileTab] = useState<MobileDashboardTab>("map");
   const [activeView, setActiveView] = useState<DashboardView>("map");
@@ -59,18 +58,6 @@ export function DashboardPage({ onLogout, onAdmin, onVeterinary, onMunicipal }: 
   };
   return (
     <>
-      <header className="header">
-        <BrandMark />
-        <div>
-          <strong>Núcleo de Situação de Saúde</strong>
-          <p>UENF · Vigilância epidemiológica</p>
-        </div>
-        {isDemo && <span className="badge">{isProdMock ? 'SNAPSHOT REAL' : 'DEMO'}</span>}
-        {onAdmin && <button className="header-action" type="button" onClick={onAdmin}>Usuários</button>}
-        {onVeterinary && <button className="header-action" type="button" onClick={onVeterinary}>Notificação animal</button>}
-        {onMunicipal && <button className="header-action" type="button" onClick={onMunicipal}>Envios municipais</button>}
-        <button className="header-action" type="button" onClick={onLogout}>Sair</button>
-      </header>
       <main>
         <a className="back-home" href="/">← Página inicial</a>
         <div className="page-intro">

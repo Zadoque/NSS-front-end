@@ -3,6 +3,7 @@ import type { AuthClient } from "../model/realAuth";
 import { AuthLoginError } from "../model/realAuth";
 import { isProdMock } from "../../dashboard/api/sources/dataSource";
 import { PasswordField } from "../components/PasswordField";
+import { BrandMark } from "../../../shared/brand/BrandMark";
 
 export function LoginPage({ auth, demo, onSuccess }: { auth: AuthClient; demo: boolean; onSuccess: () => void }) {
   const [email, setEmail] = useState(demo ? "demo@nss.local" : "");
@@ -33,7 +34,7 @@ export function LoginPage({ auth, demo, onSuccess }: { auth: AuthClient; demo: b
   return (
     <main className="auth-page" aria-busy={loading}>
       <section className="card auth-card" aria-labelledby="login-title">
-        <div className="brand-mark" aria-hidden="true">NSS</div>
+        <BrandMark />
         <div className="section-label">{demo ? "ACESSO DEMONSTRAÇÃO" : "ACESSO RESTRITO"}</div>
         <h1 id="login-title">Entrar no NSS</h1>
         <p>{isProdMock ? "Acesso público ao snapshot de dados reais agregados. Não é necessário informar e-mail ou senha." : demo ? "Use a conta DEMO para acessar o mapa epidemiológico sintético." : "Entre com suas credenciais institucionais para acessar o mapa epidemiológico."}</p>
