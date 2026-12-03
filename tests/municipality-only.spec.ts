@@ -7,7 +7,7 @@ test("SIFA/2025 permanece restrita ao município e não consulta distritos", asy
   test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), "Usa o servidor API local com respostas controladas.");
   let districtRequests = 0;
   await page.route("**/api/v1/diseases", route => route.fulfill({ json: { items: ["DENG", "SIFA"] } }));
-  await page.route("**/api/v1/metadata", route => route.fulfill({ json: {
+  await page.route("**/api/v1/epidemiology/metadata", route => route.fulfill({ json: {
     availableYears: [2025, 2026],
     availableMonthsByYear: { "2025": [1], "2026": [1] },
     municipalityOnlyScopes: [{ disease: "SIFA", year: 2025 }],
@@ -53,7 +53,7 @@ test("ESPORO histórica não exibe bairro ou distrito", async ({ page }) => {
   test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), "Usa o servidor API local com respostas controladas.");
   let districtRequests = 0;
   await page.route("**/api/v1/diseases", route => route.fulfill({ json: { items: ["ESPORO"] } }));
-  await page.route("**/api/v1/metadata", route => route.fulfill({ json: {
+  await page.route("**/api/v1/epidemiology/metadata", route => route.fulfill({ json: {
     availableYears: [2025], availableMonthsByYear: { "2025": [8] }, municipalityOnlyScopes: [],
   } }));
   const response = (items: unknown[]) => ({ json: { items, totalNotifications: 258, coverage: { status: "AVAILABLE", mappedNotificationsTotal: 258, unmappedNotificationsTotal: 0, territorialLevel: "MUNICIPALITY_ONLY" } } });

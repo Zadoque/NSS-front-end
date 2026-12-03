@@ -3,9 +3,10 @@ import { login } from "./helpers";
 
 test("renderiza bairros OSM e usa os identificadores canônicos da pipeline", async ({ page }) => {
   await page.route("**/api/v1/diseases", route => route.fulfill({ json: { items: ["DENG"] } }));
-  await page.route("**/api/v1/metadata", route => route.fulfill({ json: { availableYears: [2026], availableMonthsByYear: { "2026": [1] } } }));
+  await page.route("**/api/v1/epidemiology/metadata", route => route.fulfill({ json: { availableYears: [2026], availableMonthsByYear: { "2026": [1] } } }));
   await page.route("**/api/v1/epidemiology/**", route => {
     const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/metadata")) return route.fallback();
     const geography = url.pathname.split("/").pop();
     const municipality = url.searchParams.get("municipalityCode") ?? "3300209";
     if (geography === "region") return route.fulfill({ json: { items: [{ code: "SE", name: "Sudeste", notificationsTotal: 1 }], totalNotifications: 1, coverage: { status: "AVAILABLE", mappedNotificationsTotal: 1, unmappedNotificationsTotal: 0 } } });

@@ -175,7 +175,7 @@ test("real API mode preserves the selected municipality after leaving Campos", a
   await page.route("**/api/v1/diseases", (route) =>
     route.fulfill({ json: { items: ["DENG"] } }),
   );
-  await page.route("**/api/v1/metadata", (route) =>
+  await page.route("**/api/v1/epidemiology/metadata", (route) =>
     route.fulfill({
       json: {
         availableYears: [2026],
@@ -185,6 +185,7 @@ test("real API mode preserves the selected municipality after leaving Campos", a
   );
   await page.route("**/api/v1/epidemiology/**", (route) => {
     const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/metadata")) return route.fallback();
     if (url.pathname.endsWith("/municipalities")) {
       municipalRequests.push(url);
       return route.fulfill({
