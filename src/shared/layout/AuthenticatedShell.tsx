@@ -5,7 +5,7 @@ import { ROUTES } from "../navigation/routes";
 const navigation: Array<{ title: string; links: Array<{ href: string; label: string; permission?: string }> }> = [
   { title: "Consulta", links: [{ href: ROUTES.dashboard, label: "Painel epidemiológico" }] },
   { title: "Operação", links: [{ href: ROUTES.animalNotifications, label: "Notificação animal" }] },
-  { title: "Administração", links: [{ href: ROUTES.municipalUploads, label: "Envios municipais", permission: "MUNICIPAL_UPLOAD" }, { href: ROUTES.users, label: "Usuários", permission: "USER_MANAGEMENT" }] },
+  { title: "Administração", links: [{ href: ROUTES.adminAccessRequests, label: "Solicitações de acesso", permission: "USER_MANAGEMENT" }, { href: ROUTES.municipalUploads, label: "Envios municipais", permission: "MUNICIPAL_UPLOAD" }, { href: ROUTES.users, label: "Usuários", permission: "USER_MANAGEMENT" }] },
 ];
 
 export function AuthenticatedShell({ path, session, onLogout, children }: { path: string; session: Session; onLogout: () => void; children: ReactNode }) {

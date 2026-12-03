@@ -19,6 +19,7 @@ export function ClinicInvitationPage({ onDone }: { onDone: () => void }) {
     try {
       const result = await requestJson("/clinics/invitations/accept", {
         method: "POST",
+        headers: { "Idempotency-Key": crypto.randomUUID() },
         body: JSON.stringify({ token }),
       }) as AcceptedClinic;
       setClinic(result.name || "a clínica");

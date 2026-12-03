@@ -24,6 +24,11 @@ test("exibe papéis e grants atuais na gestão administrativa", async ({ page })
     invitation = { body: route.request().postDataJSON() as Record<string, unknown>, headers: route.request().headers() };
     await route.fulfill({ status: 201, json: { id: 3, email: "convite@nss.test", name: null, active: false, roles: ["USUARIO_COMUM"], permissions: [] } });
   });
+  let resetHeaders: Record<string, string> = {};
+  await page.route("**/api/v1/admin/users/2/password-reset", async route => {
+    resetHeaders = route.request().headers();
+    await route.fulfill({ status: 204, body: "" });
+  });
 
   await page.goto(`${base}/admin/usuarios`);
   await expect(page.getByText(/Papéis: REPRESENTANTE_MUNICIPAL/)).toBeVisible();
@@ -37,8 +42,12 @@ test("exibe papéis e grants atuais na gestão administrativa", async ({ page })
   await page.getByLabel("Papel inicial").selectOption("USUARIO_COMUM");
   await page.getByLabel("Senha atual", { exact: true }).fill("admin-password");
   await page.getByRole("button", { name: "Enviar convite" }).click();
-  await expect(page.locator(".form-success")).toContainText("Convite enviado por e-mail");
+  await expect(page.locator(".form-success")).toContainText("entrega ainda pode estar pendente");
   expect(invitation?.body).toEqual({ email: "convite@nss.test", role: "USUARIO_COMUM" });
   expect(invitation?.headers["x-step-up-proof"]).toBe("proof-test");
   expect(invitation?.headers["idempotency-key"]).toMatch(/^[0-9a-f-]{36}$/i);
+  await page.getByLabel("Senha atual para operações administrativas").fill("admin-password");
+  await page.getByRole("button", { name: "Resetar senha" }).click();
+  await expect(page.locator(".form-success")).toContainText("entrega ainda pode estar pendente");
+  expect(resetHeaders["x-step-up-proof"]).toBe("proof-test");
 });

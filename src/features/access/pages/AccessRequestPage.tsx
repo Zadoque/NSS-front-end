@@ -26,8 +26,6 @@ export function AccessRequestPage() {
     event.preventDefault();
     if (name.trim().length < 2) { setError("Informe um nome com pelo menos 2 caracteres."); event.currentTarget.querySelector<HTMLInputElement>("#access-name")?.focus(); return; }
     if (reason.trim().length < 20) { setError("A justificativa deve ter pelo menos 20 caracteres, sem contar espaços nas extremidades."); event.currentTarget.querySelector<HTMLTextAreaElement>("#access-reason")?.focus(); return; }
-    if (name.trim().length < 2) { setError("Informe um nome com pelo menos 2 caracteres."); event.currentTarget.querySelector<HTMLInputElement>("#access-name")?.focus(); return; }
-    if (reason.trim().length < 20) { setError("A justificativa deve ter pelo menos 20 caracteres, sem contar espaços nas extremidades."); event.currentTarget.querySelector<HTMLTextAreaElement>("#access-reason")?.focus(); return; }
     if (!purpose) { setError("Selecione a finalidade do acesso."); return; }
     setError("");
     setReview(true);
@@ -41,9 +39,10 @@ export function AccessRequestPage() {
     try {
       const response = acceptedSchema.parse(await requestJson("/public/access-requests", {
         method: "POST",
+        headers: { "Idempotency-Key": crypto.randomUUID() },
         body: JSON.stringify({ name: name.trim(), email: email.trim(), reason: reason.trim(), requestedPermissions: permissionChoices[purpose], reviewConfirmed: confirmed, privacyNoticeAcknowledged: privacy }),
       }));
-      setMessage(`${response.message}${response.trackingHint ? ` Protocolo: ${response.trackingHint}.` : ""}`);
+      setMessage(`${response.message}${response.trackingHint ? ` Guarde os dados de acompanhamento: ${response.trackingHint}.` : ""}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Não foi possível enviar a solicitação.");
     } finally {
@@ -54,7 +53,7 @@ export function AccessRequestPage() {
   return <main className="auth-page"><section className="card auth-card access-request-card">
     <p className="eyebrow">PEDIDO DE ACESSO</p><h1>Solicitar acesso</h1>
     <p>Informe como pretende usar os painéis. A solicitação será revisada antes de qualquer permissão ser concedida.</p>
-    {message ? <p className="form-success" role="status">{message}</p> : !review ? <form onSubmit={continueToReview}>
+    {message ? <><p className="form-success" role="status">{message}</p><p>O pedido de e-mail foi aceito para processamento. Esta confirmação não comprova a entrega da mensagem.</p><a href="/acompanhar-solicitacao">Acompanhar ou reenviar confirmação</a></> : !review ? <form onSubmit={continueToReview}>
       <label htmlFor="access-name">Nome</label><input id="access-name" value={name} onChange={event => setName(event.target.value)} minLength={2} maxLength={150} autoComplete="name" required />
       <label htmlFor="access-email">E-mail</label><input id="access-email" type="email" value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" required />
       <fieldset className="access-purpose"><legend>Finalidade do acesso</legend>

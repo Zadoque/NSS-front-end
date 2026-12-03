@@ -12,6 +12,7 @@ test("aceita convite autenticado e remove o token do fragmento do histórico", a
   } }));
   await page.route("**/api/v1/auth/csrf", (route) => route.fulfill({ status: 204, headers: { "Set-Cookie": "XSRF-TOKEN=csrf-test; Path=/; SameSite=Strict" } }));
   await page.route("**/api/v1/clinics/invitations/accept", async (route) => {
+    expect(route.request().headers()["idempotency-key"]).toMatch(/^[0-9a-f-]{36}$/i);
     acceptedBody = route.request().postDataJSON() as { token?: string };
     await route.fulfill({ json: { id: "clinic-1", name: "Clínica de teste" } });
   });

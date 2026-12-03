@@ -116,10 +116,12 @@ test("published news renders the validated RichDocument contract", async ({ page
 test("access request maps the selected purpose to requested permissions after review", async ({ page }) => {
   test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), "Este cenário usa o servidor API local, não o build prod-mock.");
   let submitted: Record<string, unknown> | null = null;
+  let submissionKey = "";
   await page.route("**/api/v1/auth/csrf", route => route.fulfill({ status: 204, headers: { "Set-Cookie": "XSRF-TOKEN=csrf-test; Path=/; SameSite=Strict" } }));
   await page.route("**/api/public/access-requests", async route => {
     submitted = route.request().postDataJSON() as Record<string, unknown>;
-    await route.fulfill({ status: 202, json: { accepted: true, message: "Solicitação recebida.", trackingHint: "Acompanhe seu e-mail." } });
+    submissionKey = route.request().headers()["idempotency-key"] || "";
+    await route.fulfill({ status: 202, json: { accepted: true, message: "Solicitação recebida.", trackingHint: "NSS-123456789ABC:tracking-secret" } });
   });
   await page.goto(`${process.env.PLAYWRIGHT_API_BASE_URL || "http://127.0.0.1:39174"}/solicitar-acesso`);
   await page.getByLabel("Nome", { exact: true }).fill("Ana Silva");
@@ -143,6 +145,9 @@ test("access request maps the selected purpose to requested permissions after re
   await page.getByLabel(/Li o aviso de privacidade/).check();
   await page.getByRole("button", { name: "Enviar solicitação" }).click();
   await expect(page.getByRole("status")).toContainText("Solicitação recebida");
+  await expect(page.getByRole("status")).toContainText("NSS-123456789ABC:tracking-secret");
+  await expect(page.getByText(/não comprova a entrega/)).toBeVisible();
+  expect(submissionKey).toMatch(/^[0-9a-f-]{36}$/i);
   expect(submitted?.requestedPermissions).toEqual(["map.human.view", "map.animal.view"]);
   expect(submitted?.requestedRole).toBeUndefined();
   expect(submitted?.reason).toBe("Acesso para atividade de vigilância e pesquisa institucional.");
