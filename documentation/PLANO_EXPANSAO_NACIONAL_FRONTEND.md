@@ -9,7 +9,7 @@ O backend já expõe o recorte nacional nos seguintes endpoints:
 - `GET /api/v1/epidemiology/municipalities`
 - `GET /api/v1/epidemiology/districts`
 - `GET /api/v1/epidemiology/neighborhoods`
-- `GET /api/v1/diseases` e `GET /api/v1/metadata`
+- `GET /api/v1/diseases` e `GET /api/v1/epidemiology/metadata`
 
 Regiões, UFs e municípios usam a dimensão `analytics.dim_municipio`. A
 consulta municipal pode, portanto, cobrir o Brasil inteiro sem uma lista

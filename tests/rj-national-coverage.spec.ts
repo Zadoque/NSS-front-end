@@ -8,9 +8,10 @@ test("RJ: 92 municípios, distritos e bairros permanecem navegáveis", async ({ 
   expect(municipalities).toHaveLength(92);
 
   await page.route("**/api/v1/diseases", route => route.fulfill({ json: { items: ["DENG"] } }));
-  await page.route("**/api/v1/metadata", route => route.fulfill({ json: { availableYears: [2026], availableMonthsByYear: { "2026": [1] } } }));
+  await page.route("**/api/v1/epidemiology/metadata", route => route.fulfill({ json: { availableYears: [2026], availableMonthsByYear: { "2026": [1] } } }));
   await page.route("**/api/v1/epidemiology/**", route => {
     const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/metadata")) return route.fallback();
     const geography = url.pathname.split("/").pop();
     const municipality = url.searchParams.get("municipalityCode");
     if (geography === "region") {
@@ -80,9 +81,10 @@ test("RJ: o seletor abre distritos e bairros para cada um dos 92 municípios", a
   expect(municipalities).toHaveLength(92);
 
   await page.route("**/api/v1/diseases", route => route.fulfill({ json: { items: ["DENG"] } }));
-  await page.route("**/api/v1/metadata", route => route.fulfill({ json: { availableYears: [2026], availableMonthsByYear: { "2026": [1] } } }));
+  await page.route("**/api/v1/epidemiology/metadata", route => route.fulfill({ json: { availableYears: [2026], availableMonthsByYear: { "2026": [1] } } }));
   await page.route("**/api/v1/epidemiology/**", route => {
     const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/metadata")) return route.fallback();
     const geography = url.pathname.split("/").pop();
     const municipality = url.searchParams.get("municipalityCode") ?? "";
     if (geography === "region") return route.fulfill({ json: { items: ["N", "NE", "CO", "SE", "S"].map((code) => ({ code, name: code, notificationsTotal: 1 })), totalNotifications: 5, coverage: { status: "AVAILABLE", mappedNotificationsTotal: 5, unmappedNotificationsTotal: 0 } } });

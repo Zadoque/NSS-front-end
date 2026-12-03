@@ -7,7 +7,7 @@ let metadataCache: Awaited<ReturnType<typeof readMetadata>> | null = null;
 let metadataLoadedAt = 0;
 let metadataRequest: Promise<Awaited<ReturnType<typeof readMetadata>>> | null = null;
 async function readMetadata() {
-  const value = await getJson("/metadata");
+  const value = await getJson("/epidemiology/metadata");
   const parsed = metadataResponseSchema.safeParse(value);
   if (!parsed.success) throw new Error("Metadata inválida.");
   return parsed.data;

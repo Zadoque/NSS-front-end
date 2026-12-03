@@ -11,9 +11,9 @@ test("representante municipal envia arquivo somente após declarar a origem", as
   } }));
   await page.route("**/api/v1/auth/logout", route => route.fulfill({ status: 204, body: "" }));
   await page.route("**/api/v1/municipal/uploads?**", route => route.fulfill({ json: { items: [], page: 0, size: 20, totalElements: 0 } }));
-  await page.route("**/api/v1/metadata", route => route.fulfill({ json: { availableYears: [2026], availableMonthsByYear: { "2026": [1] }, municipalityOnlyScopes: [], publicationFingerprint: "municipal-upload-test" } }));
+  await page.route("**/api/v1/epidemiology/metadata", route => route.fulfill({ json: { availableYears: [2026], availableMonthsByYear: { "2026": [1] }, municipalityOnlyScopes: [], publicationFingerprint: "municipal-upload-test" } }));
   await page.route("**/api/v1/diseases", route => route.fulfill({ json: { items: ["DENG"] } }));
-  await page.route("**/api/v1/epidemiology/**", route => route.fulfill({ json: { items: [], year: 2026, month: 1, totalNotifications: 0 } }));
+  await page.route("**/api/v1/epidemiology/**", route => new URL(route.request().url()).pathname.endsWith("/metadata") ? route.fallback() : route.fulfill({ json: { items: [], year: 2026, month: 1, totalNotifications: 0 } }));
   await page.route("**/api/v1/auth/csrf", route => route.fulfill({ body: "masked-csrf", headers: { "Set-Cookie": "XSRF-TOKEN=csrf-test; Path=/; SameSite=Strict" } }));
   await page.route("**/api/v1/municipal/uploads", async route => {
     expect(route.request().method()).toBe("POST");

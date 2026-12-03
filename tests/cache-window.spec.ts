@@ -49,7 +49,7 @@ test("fingerprint de publicação separa snapshots epidemiológicos no IndexedDB
   let calls = 0;
   await page.route("**/api/v1/auth/refresh", route => route.fulfill({ status: 401 }));
   await page.route("**/api/v1/auth/login", route => route.fulfill({ json: { accessToken: "test", user: { id: 707, email: "fingerprint@nss.test" } } }));
-  await page.route("**/api/v1/metadata", route => route.fulfill({ json: { availableYears: [2026], availableMonthsByYear: { "2026": [1] }, municipalityOnlyScopes: [], publicationFingerprint: fingerprint } }));
+  await page.route("**/api/v1/epidemiology/metadata", route => route.fulfill({ json: { availableYears: [2026], availableMonthsByYear: { "2026": [1] }, municipalityOnlyScopes: [], publicationFingerprint: fingerprint } }));
   await page.route("**/api/v1/epidemiology/municipalities*", route => route.fulfill({ json: { items: [{ code: "3301009", name: "Campos", notificationsTotal: ++calls }], totalNotifications: calls, coverage: { status: "AVAILABLE", mappedNotificationsTotal: calls, unmappedNotificationsTotal: 0 }, filters: { year: 2026, month: 1 } } }));
   await page.goto(`${base}/login`);
   const first = await page.evaluate(async () => {
@@ -207,7 +207,7 @@ test("fonte da API reutiliza apenas respostas válidas por filtro e conta", asyn
   await page.route("**/api/v1/auth/refresh", route => route.fulfill({ status: 401 }));
   await page.route("**/api/v1/auth/login", route => route.fulfill({ json: { accessToken: "test", user: { id: 144, email: "source@nss.test" } } }));
   await page.route("**/api/v1/auth/logout", route => route.fulfill({ status: 204 }));
-  await page.route("**/api/v1/metadata", route => route.fulfill({ json: { availableYears: [2024, 2025], availableMonthsByYear: { "2024": [1], "2025": [1] }, municipalityOnlyScopes: [], publicationFingerprint: "cache-window" } }));
+  await page.route("**/api/v1/epidemiology/metadata", route => route.fulfill({ json: { availableYears: [2024, 2025], availableMonthsByYear: { "2024": [1], "2025": [1] }, municipalityOnlyScopes: [], publicationFingerprint: "cache-window" } }));
   await page.route("**/api/v1/epidemiology/region?**", route => {
     calls += 1;
     return route.fulfill({ json: { items: [{ code: "1", name: "Norte", notificationsTotal: calls }], totalNotifications: calls } });
@@ -470,11 +470,11 @@ test("painel aberto atualiza dados ao chegar às 02h de São Paulo", async ({ pa
   await page.route("**/api/v1/auth/refresh", route => route.fulfill({ status: 401 }));
   await page.route("**/api/v1/auth/login", route => route.fulfill({ json: { accessToken: "test", user: { id: 155, email: "clock@nss.test" } } }));
   await page.route("**/api/v1/diseases", route => route.fulfill({ json: { items: ["DENG"] } }));
-  await page.route("**/api/v1/metadata", route => {
+  await page.route("**/api/v1/epidemiology/metadata", route => {
     metadataCalls += 1;
     return route.fulfill({ json: { availableYears: [2026], availableMonthsByYear: { "2026": [1] }, municipalityOnlyScopes: [], publicationFingerprint: "clock" } });
   });
-  await page.route("**/api/v1/epidemiology/**", route => route.fulfill({ json: { items: [], totalNotifications: 0 } }));
+  await page.route("**/api/v1/epidemiology/**", route => new URL(route.request().url()).pathname.endsWith("/metadata") ? route.fallback() : route.fulfill({ json: { items: [], totalNotifications: 0 } }));
   const base = process.env.PLAYWRIGHT_API_BASE_URL || "http://127.0.0.1:39174";
   await page.goto(`${base}/login`);
   await page.getByLabel("E-mail", { exact: true }).fill("clock@nss.test");
