@@ -40,7 +40,7 @@ export function HomePage() {
         {post.coverAssetId ? <img className="news-card-image" src={`${apiBase}/api/public/media/${encodeURIComponent(post.coverAssetId)}`} alt="" loading="lazy" decoding="async" /> : <span className="news-card-cover-placeholder" aria-hidden="true" />}
         <span className="news-card-body"><span className="card-kicker">Publicação do NSS</span><strong>{post.title}</strong>{post.summary && <span>{post.summary}</span>}<span className="news-read-cta">Ler notícia <span aria-hidden="true">→</span></span></span>
       </a>)}</div>}
-      {isProdMock && <p className="home-demo-note">Esta prévia apresenta um snapshot agregado, sem atualização em tempo real.</p>}
+      {isProdMock && <p className="home-demo-note">Neste acesso, o mapa usa um snapshot estático de dados reais, sem conexão em tempo real com a API.</p>}
     </section>
   </main>;
 }
