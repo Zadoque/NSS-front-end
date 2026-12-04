@@ -10,7 +10,7 @@ test("Java adapter uses filters, zero, empty, loading and retry without demo fal
   await page.route("**/api/v1/diseases", (route) =>
     route.fulfill({ json: { items: ["DENG", "TEST"] } }),
   );
-  await page.route("**/api/v1/metadata", (route) =>
+  await page.route("**/api/v1/epidemiology/metadata", (route) =>
     route.fulfill({ json: { availableYears: [2025, 2026], availableMonthsByYear: { "2025": [1], "2026": [1] } } }),
   );
   let failing = false;
