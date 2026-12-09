@@ -31,7 +31,7 @@ export function ClinicInvitationPage({ onDone }: { onDone: () => void }) {
   }
 
   return <main className="auth-page"><section className="card auth-card">
-    <h1>Aceitar convite de clínica</h1>
+      <h1 id="clinic-invitation-heading" tabIndex={-1}>Aceitar convite de clínica</h1>
     {!token ? <p className="form-error" role="alert">Convite inválido ou expirado.</p> : clinic ? <>
       <p className="form-success" role="status">Convite aceito. Você agora participa de {clinic}.</p>
       <button className="primary" type="button" onClick={onDone}>Continuar</button>

@@ -1,10 +1,14 @@
 import { test, expect } from "@playwright/test";
-import { login } from "./helpers";
 
 test("percorre as seis etapas da notificação veterinária sem persistir rascunho", async ({ page }) => {
+  const base = process.env.PLAYWRIGHT_API_BASE_URL || "http://127.0.0.1:39174";
   await page.route("**/api/v1/clinics*", (route) => route.fulfill({ json: { items: [{ id: "clinic-1", name: "Clínica NSS", cityIbge: "3304557" }] } }));
-  await login(page);
-  await page.getByRole("link", { name: "Registrar notificação veterinária" }).click();
+  await page.route("**/api/v1/auth/refresh", (route) => route.fulfill({ status: 401, json: { code: "UNAUTHORIZED" } }));
+  await page.route("**/api/v1/auth/login", (route) => route.fulfill({ json: { accessToken: "veterinary-form", user: { id: 146, email: "veterinary@nss.test", name: "Veterinary" } } }));
+  await page.goto(`${base}/notificacoes-animais`);
+  await page.getByLabel("E-mail", { exact: true }).fill("veterinary@nss.test");
+  await page.getByLabel("Senha", { exact: true }).fill("test");
+  await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/notificacoes-animais$/);
   await expect(page.getByRole("heading", { name: "Nova notificação veterinária" })).toBeVisible();
 

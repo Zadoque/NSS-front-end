@@ -57,7 +57,13 @@ test("confirma o e-mail do pedido e copia o link de acompanhamento local", async
   await page.goto(trackingUrl.href);
   await expect(page.getByLabel("Protocolo", { exact: true }).first()).toHaveValue("");
   await expect(page.getByLabel("Protocolo", { exact: true }).first()).toHaveAttribute("placeholder", "protocolo recebido no email");
-  await expect(page.getByLabel("Segredo de acompanhamento", { exact: true })).toHaveValue(trackingUrl.searchParams.get("secret")!);
+  const trackingSecret = page.getByLabel("Segredo de acompanhamento", { exact: true });
+  await expect(trackingSecret).toHaveValue(trackingUrl.searchParams.get("secret")!);
+  await expect(trackingSecret).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Mostrar senha" }).click();
+  await expect(trackingSecret).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Esconder senha" }).click();
+  await expect(trackingSecret).toHaveAttribute("type", "password");
 });
 
 test("indica anos sem publicação e não consulta esse recorte", async ({ page }) => {
@@ -68,6 +74,29 @@ test("indica anos sem publicação e não consulta esse recorte", async ({ page 
   await expect(page.getByText("2026 — SINAN Indisponível para esta doença.").first()).toBeVisible();
   await page.getByLabel("Doença").first().selectOption("DENG");
   await expect(page.getByRole("option", { name: "2026", exact: true }).first()).toBeEnabled();
+});
+
+test("oferece painel epidemiológico animal separado com série histórica municipal", async ({ page }) => {
+  await login(page);
+  await page.getByRole("link", { name: "Painel epidemiológico animal" }).click();
+  await expect(page).toHaveURL(/\/epidemiologia-animal$/);
+  await expect(page.getByRole("heading", { name: "Painel epidemiológico animal" })).toBeVisible();
+  await expect(page.getByLabel("Doença").first()).toHaveValue("ESPORO");
+  await expect(page.getByLabel("Doença").first()).toBeDisabled();
+  await expect(page.getByText("Série histórica de esporotricose por município.").first()).toBeVisible();
+  await expect(page.locator('svg[aria-label="Mapa interativo: Campos dos Goytacazes"]')).toBeVisible();
+  await expect(page.getByLabel("Região")).toHaveCount(0);
+  await expect(page.getByLabel("Estado")).toHaveCount(0);
+  await expect(page.getByLabel("Pesquisar município")).toHaveCount(0);
+  await expect(page.getByLabel("Município")).toHaveCount(0);
+  await page.getByLabel("Ano").first().selectOption("2026");
+  const animalMonth = page.getByLabel("Mês").first();
+  await expect(animalMonth).toBeEnabled();
+  await expect(animalMonth.locator("option").filter({ hasText: "Maio" })).toHaveCount(0);
+  await animalMonth.selectOption("3");
+  await expect(page.getByLabel("Sexo")).toHaveCount(0);
+  await expect(page.getByLabel("Faixa etária")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Registrar notificação veterinária" })).toBeVisible();
 });
 
 test("conta desativada não consegue iniciar sessão", async ({ page }) => {

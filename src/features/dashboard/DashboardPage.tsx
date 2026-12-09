@@ -12,16 +12,16 @@ import { MobileDashboardContext } from "./components/MobileDashboardContext";
 import { MobileDashboardNav, type MobileDashboardTab } from "./components/MobileDashboardNav";
 import { DashboardViewSwitcher, type DashboardView } from "./components/DashboardViewSwitcher";
 import { DashboardAnalyticsViews } from "./components/DashboardAnalyticsViews";
-export function DashboardPage() {
-  const { navigation, mapLevel, selectedGeography, select, navigate, goBack, skipDistricts, metadata, filters, query, districtQuery, items, municipal, territorial, selectionInfo, panel, municipalityOnly } = useDashboardModel();
+export function DashboardPage({ animalOnly = false }: { animalOnly?: boolean }) {
+  const { navigation, mapLevel, selectedGeography, select, navigate, goBack, skipDistricts, metadata, filters, query, districtQuery, items, municipal, territorial, selectionInfo, panel, municipalityOnly } = useDashboardModel(animalOnly);
   const [mobileTab, setMobileTab] = useState<MobileDashboardTab>("map");
   const [activeView, setActiveView] = useState<DashboardView>("map");
   const viewScrollY = useRef<Partial<Record<DashboardView, number>>>({});
   const visitedViews = useRef<Set<DashboardView>>(new Set(["map"]));
   const previousView = useRef<DashboardView>("map");
-  const rankingAvailable = mapLevel === "BRAZIL_REGIONS" || mapLevel === "SOUTHEAST_STATES" || mapLevel === "NATIONAL_STATES" || municipal || mapLevel === "CAMPOS_DISTRICTS" || mapLevel === "CAMPOS_NEIGHBORHOODS" || mapLevel === "MUNICIPALITY_DISTRICTS" || mapLevel === "MUNICIPALITY_NEIGHBORHOODS";
+  const rankingAvailable = !animalOnly && (mapLevel === "BRAZIL_REGIONS" || mapLevel === "SOUTHEAST_STATES" || mapLevel === "NATIONAL_STATES" || municipal || mapLevel === "CAMPOS_DISTRICTS" || mapLevel === "CAMPOS_NEIGHBORHOODS" || mapLevel === "MUNICIPALITY_DISTRICTS" || mapLevel === "MUNICIPALITY_NEIGHBORHOODS");
   const areaRankingLevel = mapLevel === "BRAZIL_REGIONS" ? "region" : mapLevel === "SOUTHEAST_STATES" || mapLevel === "NATIONAL_STATES" ? "state" : null;
-  const selectedTotal = query.data?.totalNotifications;
+  const selectedTotal = animalOnly ? items.find(item => item.code === "3301009")?.notificationsTotal ?? null : query.data?.totalNotifications;
   useLayoutEffect(() => {
     if (previousView.current === activeView) return;
     const hasVisited = visitedViews.current.has(activeView);
@@ -62,25 +62,25 @@ export function DashboardPage() {
         <a className="back-home" href="/">← Página inicial</a>
         <div className="page-intro">
           <div className="section-label">TERRITÓRIO E SAÚDE</div>
-          <h1>Um olhar sobre o território</h1>
+          <h1>{animalOnly ? "Painel epidemiológico animal" : "Um olhar sobre o território"}</h1>
         <p>
-            Explore o mapa e consulte as notificações por período nos municípios cobertos.
+            {animalOnly ? "Consulte a série histórica de esporotricose por município. As notificações clínicas veterinárias ficam em uma área separada." : "Explore o mapa e consulte as notificações por período nos municípios cobertos."}
           </p>
         </div>
         <div className="dashboard-territory-selection">
           <MobileDashboardContext filters={filters} selectionName={selectedGeography?.name ?? mapViews[mapLevel].title} total={selectedTotal} pending={query.isPending} />
           <div className="dashboard-map-navigation">
-            <GeographyBreadcrumb level={mapLevel} navigate={navigate} selected={selectedGeography} goBack={goBack} skipDistricts={skipDistricts} />
-            <GeographySelector key={mapLevel} navigation={navigation} districtItems={districtQuery.data?.items ?? []} municipalityOnly={municipalityOnly} />
+            {!animalOnly && <GeographyBreadcrumb level={mapLevel} navigate={navigate} selected={selectedGeography} goBack={goBack} skipDistricts={skipDistricts} />}
+            {!animalOnly && <GeographySelector key={mapLevel} navigation={navigation} districtItems={districtQuery.data?.items ?? []} municipalityOnly={municipalityOnly} />}
           </div>
         </div>
         <DashboardViewSwitcher activeView={activeView} onChange={changeView} />
         {activeView === "map" ? <div id="dashboard-panel-map" className={`dashboard-workspace mobile-tab-${mobileTab}`} role="tabpanel" aria-labelledby="dashboard-tab-map" tabIndex={0}>
-          <div id="mobile-panel-map" className={`dashboard-grid${(territorial || areaRankingLevel) && query.isSuccess ? " has-ranking" : ""}`}>
+          <div id="mobile-panel-map" className={`dashboard-grid${!animalOnly && (territorial || areaRankingLevel) && query.isSuccess ? " has-ranking" : ""}`}>
           <section className="card map-card" aria-label="Exploração geográfica">
             <div className="map-heading">
               <div>
-                {mapLevel !== "BRAZIL_REGIONS" && (
+                {!animalOnly && mapLevel !== "BRAZIL_REGIONS" && (
                   <button
                     className="map-back"
                     type="button"
@@ -96,7 +96,7 @@ export function DashboardPage() {
                     : mapLevel === "CAMPOS_DISTRICTS" || mapLevel === "MUNICIPALITY_DISTRICTS"
                       ? "DISTRITOS DA NOTIFICAÇÃO"
                       : municipal
-                        ? "MUNICÍPIOS"
+                        ? animalOnly ? "MUNICÍPIO" : "MUNICÍPIOS"
                     : mapLevel === "BRAZIL_REGIONS"
                       ? "REGIÕES"
                       : "ESTADOS"}
@@ -104,8 +104,7 @@ export function DashboardPage() {
                 <h2>{mapViews[mapLevel].title}</h2>
               </div>
               <span className="map-step">
-                {municipal ? "03" : mapLevel === "BRAZIL_REGIONS" ? "01" : "02"}{" "}
-                / 03
+                {animalOnly ? "Campos dos Goytacazes" : `${municipal ? "03" : mapLevel === "BRAZIL_REGIONS" ? "01" : "02"} / 03`}
               </span>
             </div>
             <GeographicMap
@@ -120,7 +119,8 @@ export function DashboardPage() {
                     : "loading"
               }
               onSelect={select}
-              onBack={mapLevel !== "BRAZIL_REGIONS" ? goBack : undefined}
+              interactive={!animalOnly}
+              onBack={!animalOnly && mapLevel !== "BRAZIL_REGIONS" ? goBack : undefined}
             />
             <div className="map-context" aria-live="polite">
               <strong>
@@ -132,23 +132,23 @@ export function DashboardPage() {
               <p>{selectionInfo}</p>
               {query.data?.sourceExtractedAt && (
                 <p className="data-lineage" role="status">
-                  Dados SINAN extraídos em {new Date(query.data.sourceExtractedAt).toLocaleString("pt-BR")}.
+                  {animalOnly ? "Série animal publicada em " : "Dados SINAN extraídos em "}{new Date(query.data.sourceExtractedAt).toLocaleString("pt-BR")}.
                 </p>
               )}
               {query.isSuccess && query.data.coverage.status === "PARTIAL" && (
-                <p role="status">Cobertura territorial parcial: {query.data.coverage.unmappedNotificationsTotal} notificações da unidade notificadora não puderam ser localizadas no território oficial. Elas permanecem no total municipal.
-                  {query.data.coverage.unmappedNotificationsTotal === query.data.totalNotifications && " O SINAN entregou este recorte sem identificador de unidade suficiente para localizar o estabelecimento (por exemplo, sem nome, endereço ou coordenada utilizável)."}
+                <p role="status">Cobertura territorial parcial: {query.data.coverage.unmappedNotificationsTotal} registros não puderam ser localizados no território oficial. Eles permanecem no total municipal.
+                  {!animalOnly && query.data.coverage.unmappedNotificationsTotal === query.data.totalNotifications && " O SINAN entregou este recorte sem identificador de unidade suficiente para localizar o estabelecimento (por exemplo, sem nome, endereço ou coordenada utilizável)."}
                 </p>
               )}
               {query.isSuccess && query.data.coverage.status === "AVAILABLE" && (
-                <p role="status">Cobertura Nacional em tempo integral.</p>
+                <p role="status">{animalOnly ? "Série histórica agregada por município de notificação." : "Cobertura Nacional em tempo integral."}</p>
               )}
             </div>
           </section>
           <aside className="card desktop-panel">
             <FilterPanel {...panel} />
           </aside>
-          {municipal && query.isSuccess && <MunicipalityRanking items={items} onSelect={select} selected={selectedGeography} />}
+          {municipal && query.isSuccess && !animalOnly && <MunicipalityRanking items={items} onSelect={select} selected={selectedGeography} />}
           {areaRankingLevel && query.isSuccess && <TerritoryRanking level={areaRankingLevel} items={items} onSelect={select} selected={selectedGeography} />}
           {(mapLevel === "CAMPOS_DISTRICTS" || mapLevel === "MUNICIPALITY_DISTRICTS" || mapLevel === "CAMPOS_NEIGHBORHOODS" || mapLevel === "MUNICIPALITY_NEIGHBORHOODS") && query.isSuccess && (
             <TerritoryRanking level={mapLevel === "CAMPOS_DISTRICTS" || mapLevel === "MUNICIPALITY_DISTRICTS" ? "district" : "neighborhood"} items={items} onSelect={select} selected={selectedGeography} />
@@ -190,7 +190,7 @@ export function DashboardPage() {
             )}
             {query.isSuccess && (
               <p>
-                Total oficial do recorte: {query.data.totalNotifications === null ? "indisponível" : query.data.totalNotifications} notificações.
+                Total oficial do recorte: {selectedTotal === null ? "indisponível" : selectedTotal} notificações.
                 {query.data.coverage.status === "PARTIAL" && ` Mapeadas no território: ${query.data.coverage.mappedNotificationsTotal}; não mapeadas: ${query.data.coverage.unmappedNotificationsTotal}.`}
               </p>
             )}
@@ -199,7 +199,7 @@ export function DashboardPage() {
         <footer>
           NSS / UENF{" "}
           <span>
-            {isProdMock ? `Dados reais agregados · Snapshot publicado em ${(metadata.data as { sourcePublishedAt?: string } | undefined)?.sourcePublishedAt?.slice(0, 10) ?? 'carregamento'} · Sem atualização em tempo real · Território da unidade notificadora, não residência` : isDemo
+            {animalOnly ? isDemo ? "Demonstração com dados sintéticos · Série histórica animal agregada por município" : "Fonte: série histórica de esporotricose · Agregação por município de notificação" : isProdMock ? `Dados reais agregados · Snapshot publicado em ${(metadata.data as { sourcePublishedAt?: string } | undefined)?.sourcePublishedAt?.slice(0, 10) ?? 'carregamento'} · Sem atualização em tempo real · Território da unidade notificadora, não residência` : isDemo
               ? "Demonstração com dados sintéticos · V1"
               : "Dados fornecidos pela API epidemiológica · V1"}
           </span>

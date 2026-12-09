@@ -22,11 +22,12 @@ export type MunicipalityCases = EpidemiologyItem & { cdUf: string; nmUf: string;
 export type MunicipalityCasesResponse = EpidemiologyResponse & { items: MunicipalityCases[] };
 export interface EpidemiologyDataSource {
   listDiseases(): Promise<string[]>;
-  getMetadata(): Promise<{ availableYears: number[]; availableMonthsByYear: Record<string, number[]>; availableMonthsByDiseaseAndYear?: Record<string, Record<string, number[]>>; municipalityOnlyScopes: { disease: string; year: number }[]; publicationFingerprint: string }>;
+  getMetadata(): Promise<{ availableYears: number[]; availableMonthsByYear: Record<string, number[]>; availableMonthsByDiseaseAndYear?: Record<string, Record<string, number[]>>; animalAvailableYears?: number[]; animalPublicationFingerprint?: string; municipalityOnlyScopes: { disease: string; year: number }[]; publicationFingerprint: string }>;
+  getAnimalMetadata?(): Promise<{ sourceDataset: string; publicationFingerprint: string; availableYears: number[]; availableMonthsByYear: Record<string, number[]> }>;
   getEpidemiology(request: EpidemiologyRequest): Promise<EpidemiologyResponse>;
 }
 export type MapLevel =
-  "BRAZIL_REGIONS" | "SOUTHEAST_STATES" | "NATIONAL_STATES" | "RJ_MUNICIPALITIES" | "NATIONAL_MUNICIPALITIES" | "CAMPOS_DISTRICTS" | "CAMPOS_NEIGHBORHOODS" | "MUNICIPALITY_DISTRICTS" | "MUNICIPALITY_NEIGHBORHOODS";
+  "BRAZIL_REGIONS" | "SOUTHEAST_STATES" | "NATIONAL_STATES" | "RJ_MUNICIPALITIES" | "NATIONAL_MUNICIPALITIES" | "CAMPOS_MUNICIPALITY" | "CAMPOS_DISTRICTS" | "CAMPOS_NEIGHBORHOODS" | "MUNICIPALITY_DISTRICTS" | "MUNICIPALITY_NEIGHBORHOODS";
 export type GeographySelection = {
   level: "region" | "state" | "municipality" | "district" | "neighborhood";
   code: string;

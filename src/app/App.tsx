@@ -27,6 +27,8 @@ export function App() {
     document.title =
       path === "/mapa"
         ? "Mapa | NSS — UENF"
+        : path === "/epidemiologia-animal"
+          ? "Painel epidemiológico animal | NSS — UENF"
         : path === "/login"
           ? "Login | NSS — UENF"
         : path === "/admin/usuarios"

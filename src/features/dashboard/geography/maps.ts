@@ -1,5 +1,6 @@
 import type { FeatureCollection } from "geojson";
 import type { MapLevel } from "../domain/epidemiologyTypes";
+import { CAMPOS_MUNICIPALITY_CODE } from "./geographyDomain";
 export const mapViews: Record<
   MapLevel,
   { file: string; title: string; center: [number, number]; scale: number }
@@ -33,6 +34,12 @@ export const mapViews: Record<
     title: "Municípios do Brasil",
     center: [-54, -15],
     scale: 6000,
+  },
+  CAMPOS_MUNICIPALITY: {
+    file: `national/municipalities/${CAMPOS_MUNICIPALITY_CODE}`,
+    title: "Campos dos Goytacazes",
+    center: [-41.35, -21.75],
+    scale: 30000,
   },
   CAMPOS_DISTRICTS: {
     file: "campos-districts",
@@ -77,6 +84,7 @@ export type HealthUnitPoint = {
 };
 
 export async function loadMap(level: MapLevel, code?: string): Promise<FeatureCollection> {
+  if (level === "CAMPOS_MUNICIPALITY") return loadMunicipalityMap(CAMPOS_MUNICIPALITY_CODE);
   const file = level === "MUNICIPALITY_DISTRICTS"
     ? `national/districts/${code ?? ""}`
     : level === "MUNICIPALITY_NEIGHBORHOODS"

@@ -45,14 +45,19 @@ export function useEpidemiologyQuery(request: EpidemiologyRequest, enabled = tru
     enabled: enabled && !!request.disease,
   });
 }
-export function useDiseases() {
+export function useDiseases(enabled = true) {
   const scope = useDashboardScope();
   return useQuery({
     queryKey: ["diseases", ...scope],
     queryFn: () => dataSource.listDiseases(),
+    enabled,
   });
 }
-export function useMetadata() {
+export function useMetadata(enabled = true) {
   const scope = useDashboardScope();
-  return useQuery({ queryKey: ["metadata", ...scope], queryFn: () => dataSource.getMetadata() });
+  return useQuery({ queryKey: ["metadata", ...scope], queryFn: () => dataSource.getMetadata(), enabled });
+}
+export function useAnimalMetadata(enabled = true) {
+  const scope = useDashboardScope();
+  return useQuery({ queryKey: ["animal-metadata", ...scope], queryFn: () => dataSource.getAnimalMetadata!(), enabled: enabled && Boolean(dataSource.getAnimalMetadata) });
 }

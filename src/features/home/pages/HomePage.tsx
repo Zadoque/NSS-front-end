@@ -30,7 +30,7 @@ export function HomePage() {
         <div className="quick-actions">
           <a className="quick-action" href={ROUTES.news}><span className="quick-icon" aria-hidden="true">▣</span><span><strong>Consultar notícias</strong><small>Informações do núcleo</small></span><span aria-hidden="true">→</span></a>
           <a className="quick-action" href={`${ROUTES.about}#metodologia`}><span className="quick-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h8M8 16h5" /></svg></span><span><strong>Como processamos os dados</strong><small>Fontes, tratamento e interpretação</small></span><span aria-hidden="true">→</span></a>
-          <a className="quick-action" href={`${ROUTES.about}#dados-animais`}><span className="quick-icon" aria-hidden="true">♡</span><span><strong>Dados de saúde animal</strong><small>Fontes e limites das séries animais</small></span><span aria-hidden="true">→</span></a>
+          <a className="quick-action" href={ROUTES.animalEpidemiology}><span className="quick-icon" aria-hidden="true">♡</span><span><strong>Painel epidemiológico animal</strong><small>Consultar a série histórica de esporotricose por município</small></span><span aria-hidden="true">→</span></a>
           <a className="quick-action" href={ROUTES.accessRequest}><span className="quick-icon" aria-hidden="true">+</span><span><strong>Solicitar acesso</strong><small>Solicite autorização para consultar os painéis</small></span><span aria-hidden="true">→</span></a>
         </div>
       </section>

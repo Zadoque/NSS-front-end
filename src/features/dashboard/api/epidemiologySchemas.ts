@@ -40,3 +40,16 @@ export const metadataResponseSchema = z.object({
   municipalityOnlyScopes: z.array(z.object({ disease: z.string().min(1), year: z.number().int() })).default([]),
   publicationFingerprint: z.string().min(1).default("UNAVAILABLE"),
 });
+
+export const animalMetadataResponseSchema = z.object({
+  sourceDataset: z.literal("ESPORO_HISTORICAL_GABRIEL"),
+  publicationFingerprint: z.string().min(1),
+  availableYears: z.array(z.number().int()),
+  availableMonthsByYear: z.record(z.string(), z.array(z.number().int().min(1).max(12))),
+});
+
+export const animalEpidemiologyResponseSchema = z.object({
+  sourceDataset: z.literal("ESPORO_HISTORICAL_GABRIEL"),
+  coverage: z.object({ status: z.string(), mappedRecords: z.number().int().nonnegative(), unknownTerritoryRecords: z.number().int().nonnegative() }),
+  items: z.array(z.object({ municipalityIbgeCode: z.string().min(1), municipalityName: z.string().optional(), notificationsTotal: z.number().int().nonnegative() })),
+});

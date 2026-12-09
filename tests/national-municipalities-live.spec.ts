@@ -16,17 +16,16 @@ const municipalities = catalog.features.map(({ properties }) => ({
 }));
 const accessToken = process.env.PLAYWRIGHT_ACCESS_TOKEN;
 
-test.describe.configure({ mode: "parallel" });
-test.setTimeout(120_000);
-
-test.beforeAll(() => {
-  if (!accessToken) {
+if (!accessToken) {
+  test("validação nacional integrada requer PLAYWRIGHT_ACCESS_TOKEN", async () => {
     test.skip(true, "PLAYWRIGHT_ACCESS_TOKEN é obrigatório para a validação nacional integrada");
-  }
-  expect(municipalities).toHaveLength(5571);
-});
+  });
+} else {
+  test.describe.configure({ mode: "parallel" });
+  test.setTimeout(120_000);
+  test.beforeAll(() => expect(municipalities).toHaveLength(5571));
 
-for (const municipality of municipalities) {
+  for (const municipality of municipalities) {
   test(`município ${municipality.code} — ${municipality.name}/${municipality.uf}`, async ({ request }, testInfo) => {
     const headers = { Authorization: `Bearer ${accessToken}` };
     const query = new URLSearchParams({ disease: "DENG", year: "2026", municipalityCode: municipality.code });
@@ -69,4 +68,5 @@ for (const municipality of municipalities) {
       }),
     });
   });
+  }
 }

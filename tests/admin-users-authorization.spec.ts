@@ -55,7 +55,13 @@ test("exibe funções e acessos atuais na gestão administrativa", async ({ page
   await page.getByLabel("E-mail", { exact: true }).fill("convite@nss.test");
   await page.getByLabel("Papel inicial").selectOption("USUARIO_COMUM");
   await page.getByRole("button", { name: "Enviar convite" }).click();
-  await page.getByRole("dialog").getByLabel("Senha atual").fill("admin-password");
+  const confirmationPassword = page.getByRole("dialog").getByLabel("Senha atual");
+  await expect(confirmationPassword).toHaveAttribute("type", "password");
+  await page.getByRole("dialog").getByRole("button", { name: "Mostrar senha" }).click();
+  await expect(confirmationPassword).toHaveAttribute("type", "text");
+  await page.getByRole("dialog").getByRole("button", { name: "Esconder senha" }).click();
+  await expect(confirmationPassword).toHaveAttribute("type", "password");
+  await confirmationPassword.fill("admin-password");
   await page.getByRole("dialog").getByRole("button", { name: "Confirmar ação" }).click();
   await expect(page.locator("[role=status].fixed")).toContainText("entrega ainda pode estar pendente");
   expect(invitation?.body).toEqual({ email: "convite@nss.test", role: "USUARIO_COMUM" });

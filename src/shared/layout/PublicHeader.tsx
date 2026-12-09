@@ -18,7 +18,8 @@ export function PublicHeader({ path, session, onLogout }: { path: string; sessio
   const authLabel = session ? "Meu painel" : "Entrar";
   const privateLinks = session ? [
     ["/mapa", "Painel epidemiológico"],
-    ["/sobre#dados-animais", "Dados de saúde animal"],
+    [ROUTES.animalEpidemiology, "Painel epidemiológico animal"],
+    ["/sobre#dados-animais", "Dados e metodologia animal"],
     ["/notificacoes-animais", "Registrar notificação veterinária"],
     ...(session.permissions.includes("MUNICIPAL_UPLOAD") ? [["/uploads-municipais", "Envios municipais"]] : []),
     ...(session.permissions.includes("USER_MANAGEMENT") ? [["/admin/usuarios", "Usuários"]] : []),

@@ -4,7 +4,7 @@ import { ROUTES } from "../navigation/routes";
 
 const navigation: Array<{ title: string; links: Array<{ href: string; label: string; permission?: string }> }> = [
   { title: "Consulta", links: [{ href: ROUTES.dashboard, label: "Painel epidemiológico" }] },
-  { title: "Saúde animal", links: [{ href: ROUTES.about + "#dados-animais", label: "Dados e metodologia" }, { href: ROUTES.animalNotifications, label: "Registrar notificação veterinária" }] },
+  { title: "Saúde animal", links: [{ href: ROUTES.animalEpidemiology, label: "Painel epidemiológico animal" }, { href: ROUTES.about + "#dados-animais", label: "Dados e metodologia" }, { href: ROUTES.animalNotifications, label: "Registrar notificação veterinária" }] },
   { title: "Administração", links: [{ href: ROUTES.adminAccessRequests, label: "Solicitações de acesso", permission: "USER_MANAGEMENT" }, { href: ROUTES.municipalUploads, label: "Envios municipais", permission: "MUNICIPAL_UPLOAD" }, { href: ROUTES.users, label: "Usuários", permission: "USER_MANAGEMENT" }] },
 ];
 

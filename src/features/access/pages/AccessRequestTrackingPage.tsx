@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { requestJson } from "../../../shared/api/http";
+import { PasswordField } from "../../auth/components/PasswordField";
 
 type Tracking = { id: string; status: string; createdAt: string; emailVerifiedAt: string | null };
 
@@ -36,7 +37,7 @@ export function AccessRequestTrackingPage() {
     <p>Use o protocolo e o segredo recebidos ao solicitar acesso. Mantenha o segredo privado.</p>
     <form onSubmit={lookup}>
       <label htmlFor="tracking-protocol">Protocolo</label><input id="tracking-protocol" placeholder="protocolo recebido no email" value={protocol} onChange={event => setProtocol(event.target.value)} required />
-      <label htmlFor="tracking-secret">Segredo de acompanhamento</label><input id="tracking-secret" type="password" autoComplete="off" value={secret} onChange={event => setSecret(event.target.value)} required />
+      <label htmlFor="tracking-secret">Segredo de acompanhamento</label><PasswordField id="tracking-secret" label="Segredo de acompanhamento" autoComplete="off" value={secret} onChange={event => setSecret(event.target.value)} required />
       <button className="primary" disabled={busy}>{busy ? "Consultando…" : "Consultar protocolo"}</button>
     </form>
     {tracking && <section aria-label="Resultado do acompanhamento"><h2>Status: {tracking.status}</h2><p>Solicitação criada em {new Date(tracking.createdAt).toLocaleString()}.</p><p>{tracking.emailVerifiedAt ? "E-mail confirmado." : "E-mail ainda não confirmado."}</p></section>}

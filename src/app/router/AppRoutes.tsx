@@ -43,7 +43,7 @@ export function AppRoutes({ path, session, auth, demo, prodMock, go, logout }: P
   if (path === ROUTES.accessRequest) return <AccessRequestPage />;
   if (path === ROUTES.accessVerification) return <AccessVerificationPage />;
   if (path === ROUTES.accessTracking) return <AccessRequestTrackingPage />;
-  if (path === ROUTES.clinicInvitation) return <RequireSession session={session} fallback={<LoginPage auth={auth} demo={demo} onSuccess={done(`${ROUTES.clinicInvitation}${window.location.hash}`)} />}><ClinicInvitationPage onDone={done(ROUTES.animalNotifications)} /></RequireSession>;
+  if (path === ROUTES.clinicInvitation) return <RequireSession session={session} fallback={<LoginPage auth={auth} demo={demo} onSuccess={() => { done(`${ROUTES.clinicInvitation}${window.location.hash}`)(); requestAnimationFrame(() => document.getElementById("clinic-invitation-heading")?.focus()); }} />}><ClinicInvitationPage onDone={done(ROUTES.animalNotifications)} /></RequireSession>;
   if (path === ROUTES.about) return <AboutPage />;
   if (path === ROUTES.news) return <PublicContentPage kind="posts" />;
   if (path === ROUTES.bulletins) return <PublicContentPage kind="bulletins" />;
@@ -55,7 +55,8 @@ export function AppRoutes({ path, session, auth, demo, prodMock, go, logout }: P
   if (path === ROUTES.adminAccessRequests) return <RequirePermission session={session} permission="USER_MANAGEMENT">{session && <AuthenticatedShell path={path} session={session} onLogout={logout}><AdminAccessRequestsPage /></AuthenticatedShell>}</RequirePermission>;
   if (path === ROUTES.municipalUploads) return <RequirePermission session={session} permission="MUNICIPAL_UPLOAD">{session && <AuthenticatedShell path={path} session={session} onLogout={logout}><MunicipalUploadsPage onBack={done(ROUTES.dashboard)} /></AuthenticatedShell>}</RequirePermission>;
   if (path === ROUTES.animalNotifications) return <RequireSession session={session} fallback={<LoginPage auth={auth} demo={demo} onSuccess={done(ROUTES.animalNotifications)} />}>{session && <AuthenticatedShell path={path} session={session} onLogout={logout}><VeterinaryNotificationPage key={session.id ?? session.email} onBack={done(ROUTES.dashboard)} canInviteClinicRepresentatives={session.roles.some(role => ["ADMINISTRADOR", "CHEFE_GERAL", "AGENTE_EPIDEMIOLOGICO"].includes(role))} /></AuthenticatedShell>}</RequireSession>;
-  if (path === ROUTES.dashboard || path === ROUTES.login) return <RequireSession session={session} fallback={<LoginPage auth={auth} demo={demo} onSuccess={done(ROUTES.dashboard)} />}>
+  if (path === ROUTES.animalEpidemiology) return <RequireSession session={session} fallback={<LoginPage auth={auth} demo={demo} onSuccess={done(ROUTES.animalEpidemiology)} />}>{session && <AuthenticatedShell path={path} session={session} onLogout={logout}><DashboardPage key="animal-epidemiology" animalOnly /></AuthenticatedShell>}</RequireSession>;
+  if (path === ROUTES.dashboard || path === ROUTES.login) return <RequireSession session={session} fallback={<LoginPage auth={auth} demo={demo} onSuccess={done(`${ROUTES.dashboard}${window.location.search}`)} />}>
     {session && <AuthenticatedShell path={ROUTES.dashboard} session={session} onLogout={logout}><DashboardPage /></AuthenticatedShell>}
   </RequireSession>;
   if (path === ROUTES.home) return <HomePage />;

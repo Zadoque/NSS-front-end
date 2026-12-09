@@ -232,6 +232,33 @@ test("fonte da API reutiliza apenas respostas válidas por filtro e conta", asyn
   expect(calls).toBe(3);
 });
 
+test("painel animal consulta metadados e agregação pela fonte histórica animal do contrato", async ({ page }) => {
+  const base = process.env.PLAYWRIGHT_API_BASE_URL || "http://127.0.0.1:39174";
+  let queriedPath = "";
+  await page.route("**/api/v1/auth/refresh", route => route.fulfill({ status: 401 }));
+  await page.route("**/api/v1/auth/login", route => route.fulfill({ json: { accessToken: "test", user: { id: 145, email: "animal@nss.test" } } }));
+  await page.route("**/api/v1/animal/epidemiology/metadata?**", route => route.fulfill({ json: { sourceDataset: "ESPORO_HISTORICAL_GABRIEL", publicationFingerprint: "animal-v1", availableYears: [2023, 2024], availableMonthsByYear: { "2023": [12], "2024": [1, 3] } } }));
+  await page.route("**/api/v1/animal/epidemiology/municipalities?**", route => {
+    queriedPath = new URL(route.request().url()).pathname + new URL(route.request().url()).search;
+    return route.fulfill({ json: { metric: "notifications", disease: "ESPORO", sourceDataset: "ESPORO_HISTORICAL_GABRIEL", publicationFingerprint: "animal-v1", geographicBasis: "NOTIFICATION_MUNICIPALITY", geographicLevel: "MUNICIPALITY", definitionVersion: "1", coverage: { status: "AVAILABLE", eligibleRecords: 7, mappedRecords: 7, unknownTerritoryRecords: 0, unknownAgeRecords: 0, unavailableDimensions: [] }, items: [{ municipalityIbgeCode: "3301009", municipalityName: "Campos dos Goytacazes", notificationsTotal: 7 }], disclaimer: "Série histórica" } });
+  });
+  await page.goto(`${base}/login`);
+  const result = await page.evaluate(async () => {
+    const authPath = "/src/features/auth/model/realAuth.ts";
+    const sourcePath = "/src/features/dashboard/api/sources/apiDataSource.ts";
+    const { realAuth } = await import(/* @vite-ignore */ authPath);
+    const { apiDataSource } = await import(/* @vite-ignore */ sourcePath);
+    await realAuth.login("animal@nss.test", "test");
+    const metadata = await apiDataSource.getAnimalMetadata!();
+    const response = await apiDataSource.getEpidemiology({ geography: "MUNICIPALITY", disease: "ESPORO", year: 2024, month: 3 });
+    return { years: metadata.availableYears, months: metadata.availableMonthsByYear["2024"], fingerprint: metadata.publicationFingerprint, code: response.items[0].code, name: response.items[0].name, total: response.totalNotifications };
+  });
+  expect(result).toEqual({ years: [2023, 2024], months: [1, 3], fingerprint: "animal-v1", code: "3301009", name: "Campos dos Goytacazes", total: 7 });
+  expect(queriedPath).toContain("/animal/epidemiology/municipalities?");
+  expect(queriedPath).toContain("sourceDataset=ESPORO_HISTORICAL_GABRIEL");
+  expect(queriedPath).toContain("competence=2024-03");
+});
+
 test("logout enfileirado não encerra sessão de outra conta", async ({ browser }) => {
   const context = await browser.newContext();
   let logouts = 0;

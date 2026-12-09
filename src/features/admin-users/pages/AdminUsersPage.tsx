@@ -3,6 +3,7 @@ import { requestJson, getJson } from "../../../shared/api/http";
 import { z } from "zod";
 import { permissionLabel, roleLabel } from "../../../shared/accessLabels";
 import { isLocalMock } from "../../../shared/api/runtime";
+import { PasswordField } from "../../auth/components/PasswordField";
 
 type Grant = { permission: string; scopeType?: string | null; clinicId?: string | null };
 type User = { id: number; email: string; name?: string; active: boolean; roles?: string[]; permissions?: string[]; grants?: Grant[] };
@@ -264,7 +265,7 @@ export function AdminUsersPage({ onBack }: { onBack: () => void }) {
     <dialog ref={passwordDialog} aria-labelledby="admin-password-title" aria-describedby="admin-password-description" className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/50" onCancel={event => { event.preventDefault(); setPasswordConfirmation(null); setCurrentPassword(""); }} onClose={() => { if (passwordConfirmation) setPasswordConfirmation(null); }}>
       <form className="grid gap-5 p-5 sm:p-6" onSubmit={event => void confirmSensitiveAction(event)}>
         <div><p className="text-sm font-semibold uppercase tracking-wide text-nss-blue">Confirmação de segurança</p><h2 id="admin-password-title" className="mt-1 text-xl font-bold">{modalTitle}</h2><p id="admin-password-description" className="mt-2 text-sm text-slate-600">Digite sua senha atual para autorizar esta ação.</p></div>
-        <label className={fieldClass}>Senha atual<input className={inputClass} type="password" autoComplete="current-password" autoFocus value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} disabled={confirmingPassword} required /></label>
+        <label className={fieldClass}>Senha atual<PasswordField key={passwordConfirmation ? JSON.stringify(passwordConfirmation.action) : "closed"} className={inputClass} autoComplete="current-password" autoFocus value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} disabled={confirmingPassword} required label="Senha atual" /></label>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2"><button className={buttonClass} type="button" disabled={confirmingPassword} onClick={() => { setPasswordConfirmation(null); setCurrentPassword(""); }}>Cancelar</button><button className="inline-flex min-h-11 items-center justify-center rounded-lg bg-nss-blue px-4 py-2 font-semibold text-white transition-colors hover:bg-nss-blue/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nss-blue disabled:cursor-not-allowed disabled:opacity-50" type="submit" disabled={confirmingPassword || !currentPassword}>{confirmingPassword ? "Confirmando…" : "Confirmar ação"}</button></div>
       </form>
     </dialog>

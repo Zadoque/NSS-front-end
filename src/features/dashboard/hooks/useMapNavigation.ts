@@ -21,6 +21,10 @@ export function useMapNavigation() {
     selectedGeography: null,
   });
   function navigate(mapLevel: MapLevel) {
+    if (mapLevel === "CAMPOS_MUNICIPALITY") {
+      setNavigation({ mapLevel, selectedGeography: camposMunicipalitySelection() });
+      return;
+    }
     const current = navigation.selectedGeography;
     const municipalityCode = current?.level === "municipality" ? current.code : current?.municipalityCode;
     if (!isDemo && mapLevel === "NATIONAL_MUNICIPALITIES" && municipalityCode) {

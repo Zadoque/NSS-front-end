@@ -17,7 +17,7 @@ import { canDrillDown, isCoveredMunicipality, CAMPOS_MUNICIPALITY_CODE } from ".
 const MAP_WIDTH = 800;
 const MAP_HEIGHT = 540;
 const LOCAL_MAP_LEVELS: MapLevel[] = [
-  "CAMPOS_DISTRICTS", "CAMPOS_NEIGHBORHOODS", "MUNICIPALITY_DISTRICTS", "MUNICIPALITY_NEIGHBORHOODS",
+  "CAMPOS_MUNICIPALITY", "CAMPOS_DISTRICTS", "CAMPOS_NEIGHBORHOODS", "MUNICIPALITY_DISTRICTS", "MUNICIPALITY_NEIGHBORHOODS",
 ];
 const MAX_INDIVIDUAL_HEALTH_UNITS = 120;
 
@@ -54,7 +54,7 @@ function geometryContainsPoint(feature: TerritoryFeature, point: [number, number
 function territoryLevel(level: MapLevel) {
   if (level.includes("NEIGHBORHOODS")) return "Bairro";
   if (level.includes("DISTRICTS")) return "Distrito";
-  if (level.includes("MUNICIPALITIES")) return "Município";
+  if (level.includes("MUNICIPALIT")) return "Município";
   if (level.includes("STATES")) return "Estado";
   return "Região";
 }
@@ -147,6 +147,7 @@ type Props = {
   dataStatus: "loading" | "error" | "success";
   onSelect: (value: GeographySelection) => void;
   onBack?: () => void;
+  interactive?: boolean;
 };
 export function GeographicMap({
   level,
@@ -155,6 +156,7 @@ export function GeographicMap({
   dataStatus,
   onSelect,
   onBack,
+  interactive = true,
 }: Props) {
   const [hint, setHint] = useState("");
   const [selectedHealthUnits, setSelectedHealthUnits] = useState<{
@@ -186,13 +188,13 @@ export function GeographicMap({
   const healthUnits = useQuery({
     queryKey: ["health-units", municipalityCode],
     queryFn: () => loadHealthUnits(municipalityCode ?? ""),
-    enabled: LOCAL_MAP_LEVELS.includes(level) && Boolean(municipalityCode),
+    enabled: LOCAL_MAP_LEVELS.includes(level) && level !== "CAMPOS_MUNICIPALITY" && Boolean(municipalityCode),
     staleTime: Infinity,
   });
   const municipalityMap = useQuery({
     queryKey: ["municipality-map", municipalityCode],
     queryFn: () => loadMunicipalityMap(municipalityCode ?? ""),
-    enabled: local && Boolean(municipalityCode),
+    enabled: local && level !== "CAMPOS_MUNICIPALITY" && Boolean(municipalityCode),
     staleTime: Infinity,
   });
   useEffect(() => {
@@ -221,7 +223,7 @@ export function GeographicMap({
       (properties?.parentDistrictId ?? (properties?.CD_DIST != null ? `IBGE_DIST_${properties.CD_DIST}` : undefined)) === district) };
   }, [district, level, map.data]);
   const view = mapViews[level];
-  const localBaseMap = local ? municipalityMap.data : undefined;
+  const localBaseMap = local && level !== "CAMPOS_MUNICIPALITY" ? municipalityMap.data : undefined;
   const dynamicBounds = local || level === "NATIONAL_STATES" || level === "NATIONAL_MUNICIPALITIES";
   const { center: mapCenter, scale } = useMemo(
     // Frame the selected district's neighborhood layer, not the whole municipality.
@@ -259,7 +261,7 @@ export function GeographicMap({
   const showHint = (value: string) => {
     if (!isMovingRef.current) setHint(value);
   };
-  if (map.isPending || (local && municipalityMap.isPending))
+  if (map.isPending || (local && level !== "CAMPOS_MUNICIPALITY" && municipalityMap.isPending))
     return (
       <div className={`geographic-map${expanded ? " map-expanded" : ""}`} ref={mapContainerRef}>
         <div className="map-placeholder" role="status">
@@ -267,7 +269,7 @@ export function GeographicMap({
         </div>
       </div>
     );
-  if (map.isError || (local && municipalityMap.isError))
+  if (map.isError || (local && level !== "CAMPOS_MUNICIPALITY" && municipalityMap.isError))
     return (
       <div className={`geographic-map${expanded ? " map-expanded" : ""}`} ref={mapContainerRef}>
         <div className="map-placeholder" role="alert">
@@ -413,7 +415,7 @@ export function GeographicMap({
                         code: level === "SOUTHEAST_STATES" && isDemo ? String(p.abbrev_state) : String(p.code_state),
                         name: String(p.name_state),
                       }
-                    : level === "RJ_MUNICIPALITIES" || level === "NATIONAL_MUNICIPALITIES"
+                    : level === "RJ_MUNICIPALITIES" || level === "NATIONAL_MUNICIPALITIES" || level === "CAMPOS_MUNICIPALITY"
                     ? {
                       level: "municipality",
                       code: String(p.code_muni),
@@ -456,8 +458,8 @@ export function GeographicMap({
                 <Geography
                   key={geo.rsmKey}
                   geography={geo}
-                  tabIndex={0}
-                  role="button"
+                  tabIndex={interactive ? 0 : -1}
+                  role={interactive ? "button" : undefined}
                   aria-label={label}
                   aria-pressed={selected?.code === geography.code}
                   className={
@@ -479,8 +481,9 @@ export function GeographicMap({
                   onMouseLeave={() => showHint("")}
                   onFocus={() => showHint(label)}
                   onBlur={() => showHint("")}
-                  onClick={() => onSelect(geography)}
+                  onClick={interactive ? () => onSelect(geography) : undefined}
                   onKeyDown={(event) => {
+                    if (!interactive) return;
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
                       onSelect(geography);

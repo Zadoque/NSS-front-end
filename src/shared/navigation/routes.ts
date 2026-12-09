@@ -1,6 +1,7 @@
 export const ROUTES = {
   home: "/",
   dashboard: "/mapa",
+  animalEpidemiology: "/epidemiologia-animal",
   login: "/login",
   firstAccess: "/primeiro-acesso",
   resetPassword: "/redefinir-senha",
@@ -22,7 +23,7 @@ export const ROUTES = {
 } as const;
 
 export const CLIENT_ROUTE_PATHS = [
-  ROUTES.home, ROUTES.dashboard, ROUTES.login, ROUTES.firstAccess, ROUTES.resetPassword,
+  ROUTES.home, ROUTES.dashboard, ROUTES.animalEpidemiology, ROUTES.login, ROUTES.firstAccess, ROUTES.resetPassword,
   ROUTES.forgotPassword, ROUTES.accessRequest, ROUTES.accessVerification, ROUTES.accessTracking, ROUTES.adminAccessRequests, ROUTES.clinicInvitation,
   ROUTES.about, ROUTES.news, ROUTES.bulletins, ROUTES.privacy, ROUTES.terms, ROUTES.search,
   ROUTES.users, ROUTES.municipalUploads, ROUTES.animalNotifications,
@@ -33,10 +34,10 @@ export const PUBLIC_LAYOUT_PATHS = new Set<string>([
   ROUTES.terms, ROUTES.accessRequest, ROUTES.accessVerification, ROUTES.accessTracking,
 ]);
 export const AUTHENTICATED_LAYOUT_PATHS = new Set<string>([
-  ROUTES.dashboard, ROUTES.users, ROUTES.adminAccessRequests, ROUTES.municipalUploads, ROUTES.animalNotifications, ROUTES.clinicInvitation,
+  ROUTES.dashboard, ROUTES.animalEpidemiology, ROUTES.users, ROUTES.adminAccessRequests, ROUTES.municipalUploads, ROUTES.animalNotifications, ROUTES.clinicInvitation,
 ]);
 export const PROD_MOCK_BLOCKED_PATHS = new Set<string>([
-  ROUTES.firstAccess, ROUTES.resetPassword, ROUTES.forgotPassword, ROUTES.clinicInvitation, ROUTES.users, ROUTES.adminAccessRequests, ROUTES.municipalUploads,
+  ROUTES.firstAccess, ROUTES.resetPassword, ROUTES.forgotPassword, ROUTES.clinicInvitation, ROUTES.users, ROUTES.adminAccessRequests, ROUTES.municipalUploads, ROUTES.animalEpidemiology,
 ]);
 
 export function isClientRoute(path: string): boolean {

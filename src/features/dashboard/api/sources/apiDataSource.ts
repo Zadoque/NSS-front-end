@@ -1,16 +1,30 @@
 import { getJson } from "../../../../shared/api/http";
 import type { EpidemiologyDataSource, EpidemiologyRequest, EpidemiologyResponse } from "../../domain/epidemiologyTypes";
-import { diseasesResponseSchema, epidemiologyResponseSchema, metadataResponseSchema } from "../epidemiologySchemas";
+import { animalEpidemiologyResponseSchema, animalMetadataResponseSchema, diseasesResponseSchema, epidemiologyResponseSchema, metadataResponseSchema } from "../epidemiologySchemas";
 import { dailyCache } from "../../cache/dailyCache";
 
 let metadataCache: Awaited<ReturnType<typeof readMetadata>> | null = null;
 let metadataLoadedAt = 0;
 let metadataRequest: Promise<Awaited<ReturnType<typeof readMetadata>>> | null = null;
+let animalMetadataCache: Awaited<ReturnType<typeof readAnimalMetadata>> | null = null;
+let animalMetadataLoadedAt = 0;
+let animalMetadataRequest: Promise<Awaited<ReturnType<typeof readAnimalMetadata>>> | null = null;
 async function readMetadata() {
   const value = await getJson("/epidemiology/metadata");
   const parsed = metadataResponseSchema.safeParse(value);
   if (!parsed.success) throw new Error("Metadata inválida.");
   return parsed.data;
+}
+async function readAnimalMetadata() {
+  const value = await getJson("/animal/epidemiology/metadata?sourceDataset=ESPORO_HISTORICAL_GABRIEL");
+  const parsed = animalMetadataResponseSchema.safeParse(value);
+  if (!parsed.success) throw new Error("Metadata animal inválida.");
+  return parsed.data;
+}
+async function currentAnimalMetadata() {
+  if (animalMetadataCache && Date.now() - animalMetadataLoadedAt < 30_000) return animalMetadataCache;
+  if (!animalMetadataRequest) animalMetadataRequest = readAnimalMetadata().then(value => { animalMetadataCache = value; animalMetadataLoadedAt = Date.now(); return value; }).finally(() => { animalMetadataRequest = null; });
+  return animalMetadataRequest;
 }
 async function currentMetadata() {
   if (metadataCache && Date.now() - metadataLoadedAt < 30_000) return metadataCache;
@@ -52,10 +66,23 @@ export const apiDataSource: EpidemiologyDataSource = {
     return parsed.data.items;
   },
   async getMetadata() {
-    const metadata = await currentMetadata();
-    return metadata;
+    return currentMetadata();
   },
+  async getAnimalMetadata() { return currentAnimalMetadata(); },
   async getEpidemiology(request: EpidemiologyRequest): Promise<EpidemiologyResponse> {
+    if (request.disease === "ESPORO") {
+      const animalMetadata = await currentAnimalMetadata();
+      const params = new URLSearchParams({ sourceDataset: "ESPORO_HISTORICAL_GABRIEL" });
+      if (request.year !== "ALL") params.set("competence", request.month === "ALL" ? String(request.year) : `${request.year}-${String(request.month).padStart(2, "0")}`);
+      const path = `/animal/epidemiology/municipalities?${params}`;
+      const cachePath = `${path}&publicationFingerprint=${encodeURIComponent(animalMetadata.publicationFingerprint)}`;
+      const value = await dailyCache(cachePath, () => getJson(path), (candidate): candidate is unknown => animalEpidemiologyResponseSchema.safeParse(candidate).success);
+      const parsed = animalEpidemiologyResponseSchema.safeParse(value);
+      if (!parsed.success) throw new Error("Resposta de esporotricose inválida.");
+      const items = parsed.data.items.map(item => ({ code: item.municipalityIbgeCode, name: item.municipalityName ?? item.municipalityIbgeCode, notificationsTotal: item.notificationsTotal }));
+      const status = parsed.data.coverage.status === "AVAILABLE" ? "AVAILABLE" : parsed.data.coverage.status === "UNAVAILABLE" || parsed.data.coverage.status === "NO_DATA" ? "UNAVAILABLE" : "PARTIAL";
+      return { metric: "notifications", geography: "MUNICIPALITY", filters: { disease: request.disease, year: request.year, month: request.month }, totalNotifications: status === "UNAVAILABLE" ? null : items.reduce((sum, item) => sum + item.notificationsTotal, 0), coverage: { status, mappedNotificationsTotal: parsed.data.coverage.mappedRecords, unmappedNotificationsTotal: parsed.data.coverage.unknownTerritoryRecords }, items };
+    }
     const metadata = await currentMetadata();
     const params = new URLSearchParams({ geography: request.geography, disease: request.disease });
     if (request.year !== "ALL") params.set("year", String(request.year));
