@@ -161,7 +161,6 @@ export async function localMockRequest(path: string, init: RequestInit = {}): Pr
     if (!item) throw new Error("Notícia não encontrada.");
     return item;
   }
-  if (pathname === "/public/legal/privacidade" || pathname === "/public/legal/termos") return { html: "Documento ilustrativo do ambiente de demonstração local.", revision: 1 };
   if (pathname === "/public/team") return { team: [{ id: "demo", displayName: "Equipe de demonstração", role: "Conteúdo ilustrativo", description: "Perfil sintético para visualizar esta seção.", visible: true, socialLinks: [] }], revision: 1 };
 
   if (pathname === "/public/access-requests" && method === "POST") {

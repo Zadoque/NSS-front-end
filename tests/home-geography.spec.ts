@@ -65,10 +65,28 @@ for (const [path, heading] of [["/noticias", "Notícias"], ["/boletins", "Boleti
   });
 }
 
-test("public legal routes render local demonstration content", async ({ page }) => {
+test("privacy and terms pages explain account, browser storage and research duties", async ({ page }) => {
   await page.goto("/privacidade");
   await expect(page.getByRole("heading", { name: "Política de privacidade" })).toBeVisible();
-  await expect(page.getByText("Documento ilustrativo do ambiente de demonstração local.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Informações que podem ser usadas" })).toBeVisible();
+  await expect(page.getByText(/O e-mail identifica a conta/)).toBeVisible();
+  await expect(page.getByText(/A plataforma protege as senhas com criptografia/)).toBeVisible();
+  await expect(page.getByText(/Ao entrar, o navegador pode guardar informações de sessão/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Direitos dos titulares — ANPD" })).toHaveAttribute("href", "https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados-1/direito-dos-titulares");
+  await page.goto("/termos");
+  await expect(page.getByRole("heading", { name: "Termos de uso" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pesquisas acadêmicas" })).toBeVisible();
+  await expect(page.getByText(/A pessoa pesquisadora é responsável/)).toBeVisible();
+  await expect(page.getByText(/não elimina as obrigações legais da UENF/)).toBeVisible();
+});
+
+test("legal text remains available when no document has been published in the API", async ({ page }) => {
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), "Este cenário usa o servidor Vite com API indisponível.");
+  await page.route("**/api/public/legal/privacidade", route => route.fulfill({ status: 404, json: { message: "documento não encontrado" } }));
+  await page.goto(`${process.env.PLAYWRIGHT_API_BASE_URL || "http://127.0.0.1:39174"}/privacidade`);
+  await expect(page.getByRole("heading", { name: "Política de privacidade" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Informações que podem ser usadas" })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
 test("public search validates the minimum term in demo", async ({ page }) => {
