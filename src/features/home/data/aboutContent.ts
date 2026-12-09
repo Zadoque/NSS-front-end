@@ -40,12 +40,6 @@ export const institutionalGroups: InstitutionalGroup[] = [
         fullName: "Universidade Estadual do Norte Fluminense Darcy Ribeiro",
         logo: "uenf.png",
       },
-      {
-        name: "UnB",
-        fullName: "Universidade de Brasília",
-        logo: "unb.webp",
-        note: "Instituição distinta da UENF, sem subordinação administrativa a ela.",
-      },
     ],
   },
   {
@@ -67,7 +61,7 @@ export const institutionalGroups: InstitutionalGroup[] = [
   {
     title: "Laboratórios",
     institutions: [
-      { name: "LSA", fullName: "Laboratório de Sanidade Animal" },
+      { name: "LSA", fullName: "Laboratório de Sanidade Animal", logo: "lsa.webp" },
       { name: "LCCOMP", fullName: "Laboratório de Ciências da Computação" },
       { name: "LBR", fullName: "Laboratório de Biologia do Reconhecer", logo: "lbr.webp" },
       { name: "LAMET", fullName: "Laboratório de Meteorologia", logo: "lamet.png" },
@@ -77,6 +71,17 @@ export const institutionalGroups: InstitutionalGroup[] = [
     title: "Núcleo",
     institutions: [
       { name: "NSS", fullName: "Núcleo de Situação de Saúde", logo: "nss-logo.svg" },
+    ],
+  },
+  {
+    title: "Apoiadores",
+    institutions: [
+      {
+        name: "UnB",
+        fullName: "Universidade de Brasília",
+        logo: "unb.webp",
+        note: "Instituição distinta da UENF, sem subordinação administrativa a ela.",
+      },
     ],
   },
 ];

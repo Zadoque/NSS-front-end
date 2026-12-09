@@ -7,8 +7,6 @@ const links = [
   [ROUTES.home, "Início"],
   [ROUTES.dashboard, "Mapa humano"],
   [ROUTES.animalEpidemiology, "Mapa animal"],
-  [ROUTES.news, "Notícias"],
-  [ROUTES.bulletins, "Boletins"],
   [ROUTES.about, "Sobre"],
 ] as const;
 

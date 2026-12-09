@@ -4,7 +4,6 @@ export function HomePage() {
   return <main className="home-page">
     <section className="home-hero" aria-labelledby="home-title">
       <div className="home-hero-copy">
-        <div className="home-hero-brand"><img src="/institutional/brands/nss-logo.svg" alt="NSS — Núcleo de Situação de Saúde" /></div>
         <p className="eyebrow">NSS · Universidade Estadual do Norte Fluminense</p>
         <h1 id="home-title">Mapas epidemiológicos para consulta pública.</h1>
         <p className="home-hero-lede">Explore informações agregadas de saúde humana e animal, com filtros territoriais e metadados sobre as fontes e períodos disponíveis.</p>
