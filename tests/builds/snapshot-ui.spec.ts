@@ -8,7 +8,7 @@ for (const disease of ['CHIK','DENG','FMAC','TOXC','TOXG','ZIKA']) test(`snapsho
   page.on('request', request => { if (new URL(request.url()).pathname.startsWith('/api/')) api.push(request.url()); });
   await page.route('**/api/**', route => route.abort());
   await page.goto('/mapa');
-  await page.getByRole('button',{name:'Entrar na demonstração'}).click();
+  await expect(page.getByRole('heading', { name: 'Um olhar sobre o território' })).toBeVisible();
   await page.getByRole('button',{name:/^Sudeste ·/}).click();
   await page.getByRole('button',{name:/^Rio de Janeiro ·/}).click();
   const panel = page.locator('aside');
