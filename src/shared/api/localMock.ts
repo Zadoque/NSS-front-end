@@ -7,6 +7,7 @@ const ADMIN_PASSWORD = "123456";
 const READER_EMAIL = "demo@nss.local";
 const READER_PASSWORD = "123456";
 let memoryState: MockState | null = null;
+let resetEmail = "";
 const clinics = [
   { id: "11111111-1111-4111-8111-111111111111", name: "Clínica Veterinária UENF", cityIbge: "3301009" },
   { id: "22222222-2222-4222-8222-222222222222", name: "Hospital Veterinário Campos", cityIbge: "3301009" },
@@ -64,7 +65,8 @@ export async function localMockRequest(path: string, init: RequestInit = {}): Pr
 
   if (pathname === "/public/brand") return { wordmark: { text: "NSS" } };
   if (pathname === "/auth/step-up" && method === "POST") return { proof: "local-demo-proof", expiresInSeconds: 300 };
-  if (pathname === "/auth/password-reset/request" && method === "POST") return { accepted: true, demoToken: "local-reset" };
+  if (pathname === "/auth/password-reset/request" && method === "POST") { resetEmail = String(body.email ?? "").toLowerCase(); return { accepted: true, demoToken: "local-reset" }; }
+  if (pathname === "/auth/password-reset" && method === "GET" && url.searchParams.get("token") === "local-reset" && resetEmail) return { email: resetEmail };
   if (pathname === "/auth/password-reset/complete" && method === "POST") {
     if (body.token !== "local-reset" || typeof body.email !== "string" || typeof body.password !== "string" || !current.passwords[body.email.toLowerCase()]) throw new Error("Link inválido ou expirado.");
     current.passwords[body.email.toLowerCase()] = body.password;

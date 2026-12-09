@@ -68,8 +68,9 @@ export async function requestJson(path: string, init: RequestInit = {}, allowRef
   if (token && realAuth.getRevision() !== revision) throw new DOMException("A sessão mudou durante a operação", "AbortError");
   if (response.status === 401 && token && userId != null && allowRefresh && realAuth.getRevision() === revision) { const refreshed = await realAuth.refresh(); if (refreshed?.id === userId && realAuth.getRevision() === revision) return requestJson(path, init, false); }
   if (!response.ok) { let message = `Falha na operação (${response.status}).`; try { const body = await response.json(); if (body.message) message = body.message; } catch { /* empty */ } throw new Error(message); }
-  if (response.status === 204) return null;
-  const body: unknown = await response.json();
+  const text = await response.text();
+  if (!text) return null;
+  const body: unknown = JSON.parse(text);
   if (token && realAuth.getRevision() !== revision) throw new DOMException("A sessão mudou durante a operação", "AbortError");
   return body;
 }
