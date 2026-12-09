@@ -91,4 +91,29 @@ test("RJ: o seletor abre distritos e bairros para cada um dos 92 municípios", a
     if (geography === "state") return route.fulfill({ json: { items: ["31", "32", "33", "35"].map((code) => ({ code, name: code, notificationsTotal: 1 })), totalNotifications: 4, coverage: { status: "AVAILABLE", mappedNotificationsTotal: 4, unmappedNotificationsTotal: 0 } } });
     if (geography === "municipalities") return route.fulfill({ json: { items: municipalities.map((item) => ({ ...item, notificationsTotal: 1 })), totalNotifications: 92, coverage: { status: "AVAILABLE", mappedNotificationsTotal: 92, unmappedNotificationsTotal: 0 } } });
     if (geography === "districts") return route.fulfill({ json: { items: [{ code: `IBGE_DIST_${municipality}05`, name: "Distrito principal", notificationsTotal: 1 }, { code: `IBGE_DIST_${municipality}08`, name: "Segundo distrito", notificationsTotal: 1 }], totalNotifications: 2, coverage: { status: "AVAILABLE", mappedNotificationsTotal: 2, unmappedNotificationsTotal: 0 } } });
-... (+26 lines) [see remaining: rtk proxy git show HEAD:tests/rj-national-coverage.spec.ts | tail -n +94]
+    return route.fulfill({ json: { items: [{ code: `IBGE_BAIRRO_${municipality}0001`, name: "Bairro principal", notificationsTotal: 1 }, { code: `IBGE_BAIRRO_${municipality}0002`, name: "Segundo bairro", notificationsTotal: 1 }], totalNotifications: 2, coverage: { status: "AVAILABLE", mappedNotificationsTotal: 2, unmappedNotificationsTotal: 0 } } });
+  });
+
+  await login(page, "http://127.0.0.1:39174");
+  for (const municipality of municipalities) {
+    await page.getByLabel("Região", { exact: true }).selectOption("SE");
+    await page.getByLabel("Estado", { exact: true }).selectOption("33");
+    await page.getByLabel("Município", { exact: true }).selectOption(municipality.code);
+    const district = page.getByLabel("Distrito", { exact: true });
+    await expect(district, municipality.name).toBeVisible();
+    await expect(district.locator("option"), municipality.name).toHaveCount(3);
+    const neighborhoodAsset = await page.request.get("/maps/national/neighborhoods/" + municipality.code + ".geojson");
+    const neighborhoodFeatures = ((await neighborhoodAsset.json()) as { features: { properties?: { parentDistrictId?: string } }[] }).features;
+    const districtValue = ["05", "08"]
+      .map((suffix) => `IBGE_DIST_${municipality.code}${suffix}`)
+      .find((code) => neighborhoodFeatures.some((feature) => feature.properties?.parentDistrictId === code));
+    await district.selectOption(districtValue ? { value: districtValue } : { index: 1 });
+    const neighborhood = page.getByLabel("Bairro da notificação", { exact: true });
+    if (districtValue) {
+      await expect(neighborhood, municipality.name).toBeVisible();
+      expect(await neighborhood.locator("option").count(), municipality.name).toBeGreaterThanOrEqual(1);
+    } else {
+      await expect(neighborhood, municipality.name).toHaveCount(0);
+    }
+  }
+});

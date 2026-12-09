@@ -115,4 +115,97 @@ export async function localMockRequest(path: string, init: RequestInit = {}): Pr
   }
   const userAction = pathname.match(/^\/admin\/users\/(\d+)\/(activation|password-reset)$/);
   if (userAction) {
-... (+94 lines) [see remaining: rtk proxy git show HEAD:src/shared/api/localMock.ts | tail -n +118]
+    const user = current.users.find((item) => item.id === Number(userAction[1]));
+    if (!user) throw new Error("Usuário não encontrado.");
+    if (userAction[2] === "activation" && method === "PATCH") { user.active = body.active === true; persist(); return { updated: true }; }
+    if (userAction[2] === "password-reset" && method === "POST") { persist(); return { accepted: true, demoUrl: `/redefinir-senha?token=local-reset&email=${encodeURIComponent(user.email)}` }; }
+  }
+  const authz = pathname.match(/^\/users\/(\d+)\/(roles|grants)(?:\/([^/]+))?$/);
+  if (authz) {
+    const user = current.users.find((item) => item.id === Number(authz[1]));
+    if (!user) throw new Error("Usuário não encontrado.");
+    const revoke = method === "DELETE";
+    if (authz[2] === "roles") {
+      const value = decodeURIComponent(authz[3] ?? String(body.role ?? ""));
+      user.roles = revoke ? user.roles.filter((role) => role !== value) : [...new Set([...user.roles, value])];
+    } else {
+      const value = decodeURIComponent(authz[3] ?? String(body.permission ?? ""));
+      const clinicId = typeof body.clinicId === "string" ? body.clinicId : url.searchParams.get("clinicId") ?? undefined;
+      const key = (item: MockUser["grants"][number]) => `${item.permission}:${item.clinicId ?? ""}`;
+      const grant = { permission: value, scopeType: clinicId ? "CLINIC" : "GLOBAL", ...(clinicId ? { clinicId } : {}) };
+      user.grants = revoke ? user.grants.filter((item) => key(item) !== key(grant)) : [...user.grants.filter((item) => key(item) !== key(grant)), grant];
+      user.permissions = [...new Set(user.grants.map((item) => item.permission))];
+    }
+    persist();
+    return { updated: true };
+  }
+
+  if (pathname === "/public/posts" && method === "GET") {
+    const items = [
+      { id: "11111111-1111-4111-8111-111111111111", slug: "painel-de-demonstracao", title: "Conheça o painel de demonstração do NSS", summary: "Uma apresentação com dados sintéticos para explorar os filtros e a navegação territorial.", subtitle: null, coverAssetId: null, content: { schemaVersion: 1, type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Esta publicação é fictícia e existe apenas para demonstração da interface do NSS." }] }] }, publishedAt: "2026-01-15T12:00:00Z" },
+      { id: "22222222-2222-4222-8222-222222222222", slug: "saude-unica", title: "Saúde humana, animal e ambiental", summary: "Entenda como a abordagem de Saúde Única orienta a organização das informações.", subtitle: null, coverAssetId: null, content: { schemaVersion: 1, type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Conteúdo editorial de exemplo. Os dados exibidos nos painéis são sintéticos." }] }] }, publishedAt: "2026-01-10T12:00:00Z" },
+    ];
+    return { ...page(items, readQuery(url, "page", 0), readQuery(url, "size", 20)), items };
+  }
+  if (pathname === "/public/bulletins" && method === "GET") return { items: [{ id: "demo-bulletin-1", disease: "Dengue · demonstração", competence: "2026-01", territoryCode: "3301009", sourceDataset: "Dados sintéticos", disclaimer: "Publicação fictícia. Não representa dados oficiais do SINAN." }] };
+  if (pathname === "/public/search" && method === "GET") {
+    const term = (url.searchParams.get("q") ?? "").toLowerCase();
+    const posts = ["painel-de-demonstracao", "saude-unica"].map((slug, index) => ({ id: `${index + 1}`, slug, title: index ? "Saúde humana, animal e ambiental" : "Conheça o painel de demonstração do NSS" })).filter((item) => item.title.toLowerCase().includes(term));
+    const bulletins = "dengue demonstração saúde única".includes(term) ? [{ id: "demo-bulletin-1", disease: "Dengue · demonstração", competence: "2026-01" }] : [];
+    return { posts, bulletins, totalElements: posts.length + bulletins.length };
+  }
+  const post = pathname.match(/^\/public\/posts\/([^/]+)$/);
+  if (post && method === "GET") {
+    const items = (await localMockRequest("/public/posts?page=0&size=20") as { items: { slug: string }[] }).items;
+    const item = items.find((candidate) => candidate.slug === post[1]);
+    if (!item) throw new Error("Notícia não encontrada.");
+    return item;
+  }
+  if (pathname === "/public/legal/privacidade" || pathname === "/public/legal/termos") return { html: "Documento ilustrativo do ambiente de demonstração local.", revision: 1 };
+  if (pathname === "/public/team") return { team: [{ id: "demo", displayName: "Equipe de demonstração", role: "Conteúdo ilustrativo", description: "Perfil sintético para visualizar esta seção.", visible: true, socialLinks: [] }], revision: 1 };
+
+  if (pathname === "/public/access-requests" && method === "POST") {
+    const id = crypto.randomUUID();
+    const protocol = `DEMO-${id.slice(0, 8).toUpperCase()}`;
+    const secret = `LOCAL-${id.slice(-8)}`;
+    current.accessRequests.push({ id, status: "PENDING", createdAt: new Date().toISOString(), applicantName: body.name, email: body.email, justification: body.reason, requestedPermissions: body.requestedPermissions, protocol, secret, emailVerifiedAt: null });
+    persist();
+    return { accepted: true, message: "Solicitação registrada no ambiente de demonstração.", trackingHint: protocol, demoTrackingUrl: `/acompanhar-solicitacao?protocol=${encodeURIComponent(protocol)}&secret=${encodeURIComponent(secret)}` };
+  }
+  if (pathname === "/public/access-requests/status" && method === "GET") {
+    const item = current.accessRequests.find((request) => request.protocol === url.searchParams.get("protocol") && request.secret === url.searchParams.get("secret"));
+    if (!item) throw new Error("Solicitação não encontrada.");
+    return item;
+  }
+  if (pathname.startsWith("/public/access-requests/verify")) return { verified: true, message: "E-mail confirmado no modo de demonstração." };
+  if (pathname.startsWith("/public/access-requests/resend")) return { accepted: true, message: "Solicitação de envio registrada no modo de demonstração." };
+  if (pathname.startsWith("/access-requests") && method === "GET") return page(current.accessRequests, readQuery(url, "page", 0), readQuery(url, "size", 20));
+  const decision = pathname.match(/^\/access-requests\/([^/]+)\/decision$/);
+  if (decision && method === "POST") {
+    const item = current.accessRequests.find((request) => request.id === decision[1]);
+    if (!item) throw new Error("Solicitação não encontrada.");
+    item.status = body.decision;
+    persist();
+    return { updated: true };
+  }
+
+  if (pathname === "/municipal/uploads" && method === "GET") return page(current.uploads, 0, 20);
+  if (pathname === "/municipal/uploads" && method === "POST") {
+    const form = init.body instanceof FormData ? init.body : null;
+    const file = form?.get("file");
+    current.uploads.unshift({ id: crypto.randomUUID(), municipalityIbge: form?.get("municipalityIbge"), disease: form?.get("disease"), competence: form?.get("competence"), sha256: "DEMO — arquivo local não enviado", status: "AGUARDANDO_VALIDACAO", fileName: file instanceof File ? file.name : "arquivo" });
+    persist();
+    return { accepted: true };
+  }
+  if (pathname === "/clinics" && method === "GET") return page(clinics, 0, 60);
+  if (pathname === "/animal/notifications" && method === "POST") {
+    const protocol = `DEMO-${Date.now().toString(36).toUpperCase()}`;
+    current.notifications.push({ ...body, protocol, createdAt: new Date().toISOString() });
+    persist();
+    return { protocol };
+  }
+  if (/^\/clinics\/[^/]+\/invitations$/.test(pathname) && method === "POST") return { message: "Convite de demonstração registrado." };
+  if (pathname === "/clinics/invitations/accept" && method === "POST") return { accepted: true };
+
+  throw new Error(`Rota ainda sem resposta no modo mock local: ${method} ${pathname}`);
+}

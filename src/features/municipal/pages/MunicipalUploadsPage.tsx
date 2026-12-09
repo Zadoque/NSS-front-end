@@ -88,4 +88,7 @@ export function MunicipalUploadsPage({ onBack }: { onBack: () => void }) {
       <div className="mb-4"><h2 id="municipal-uploads-heading" className="text-lg font-semibold text-slate-900">Arquivos recebidos</h2><p className="mt-1 text-sm text-slate-600">Acompanhe os arquivos enviados por esta conta.</p></div>
       {loading && <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600" role="status">Carregando envios…</p>}
       {!loading && !uploads.length && <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">Nenhum arquivo recebido para este usuário.</p>}
-... (+4 lines) [see remaining: rtk proxy git show HEAD:src/features/municipal/pages/MunicipalUploadsPage.tsx | tail -n +91]
+      {!loading && uploads.length > 0 && <ul className="grid gap-3">{uploads.map(upload => <li className="grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" key={upload.id}><div className="min-w-0"><h3 className="font-semibold text-slate-900">{upload.disease} · {upload.municipalityIbge === municipalityIbge ? municipalityLabel : upload.municipalityIbge}</h3><p className="mt-1 text-sm text-slate-600">Competência: {upload.competence}</p><p className="mt-1 break-all text-xs text-slate-500">Identificador do arquivo: {upload.sha256}</p></div><span className="w-fit rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-700">{upload.status}</span></li>)}</ul>}
+    </section>
+  </main>;
+}

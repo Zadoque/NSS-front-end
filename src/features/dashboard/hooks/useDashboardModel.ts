@@ -118,4 +118,40 @@ export function useDashboardModel() {
   const covered = selectedGeography?.level === "district" || selectedGeography?.level === "neighborhood"
     ? true
     : selectedGeography?.level === "municipality" && (mapLevel === "NATIONAL_MUNICIPALITIES" || mapLevel === "MUNICIPALITY_DISTRICTS" || mapLevel === "MUNICIPALITY_NEIGHBORHOODS" || mapLevel === "CAMPOS_DISTRICTS" || mapLevel === "CAMPOS_NEIGHBORHOODS" || isCoveredMunicipality(selectedGeography.code));
-... (+37 lines) [see remaining: rtk proxy git show HEAD:src/features/dashboard/hooks/useDashboardModel.ts | tail -n +121]
+  const selectedItem = items.find((item) => item.code === selectedGeography?.code);
+  const selectedTotal = (selectedGeography?.level === "municipality" && geography === "DISTRICT") || (selectedGeography?.level === "district" && geography === "NEIGHBORHOOD")
+    ? query.data?.totalNotifications
+    : selectedItem?.notificationsTotal;
+  const periodDescription = filters.year === "ALL" && filters.month === "ALL" ? "no período selecionado" : filters.month === "ALL" ? "no ano selecionado" : filters.year === "ALL" ? "no mês selecionado em todos os anos" : "no mês selecionado";
+  const selectionInfo = unavailableYear ? `${filters.year} — SINAN Indisponível para esta doença.` : selectedGeography
+    ? municipalityOnly ? filters.disease === "SIFA"
+      ? selectedGeography.level === "municipality" && selectedTotal != null
+        ? `${selectedTotal} notificações no município no período selecionado, sem identificador de unidade suficiente para localizar a unidade notificadora. O SINAN disponibiliza apenas o município.`
+        : "O SINAN não disponibiliza em qual Unidade notificadora ocorreu a notificação para a SIFA, apenas o município está disponível."
+      : `${filters.disease === "ESPORO" ? "A Gold histórica de esporotricose" : "O SINAN"} disponibiliza somente a granularidade municipal para esta fonte. Por isso, bairros e distritos ficam indisponíveis.`
+      : !covered ? "Sem registros neste recorte. Isso não equivale a zero casos."
+      : selectedGeography.geometryAvailable === false ? `${selectedTotal ?? 0} notificações da unidade notificadora ${periodDescription}. Este bairro foi informado pelo CNES, mas não possui polígono cartográfico; o ranking permanece disponível e o mapa não pode destacá-lo.`
+      : query.isError ? "Não foi possível consultar os dados."
+      : query.isPending ? "Carregando dados…"
+      : selectedTotal !== undefined && selectedTotal !== null ? `${selectedTotal} notificações da unidade notificadora ${periodDescription}.`
+      : "Sem registros neste recorte. Isso não equivale a zero casos."
+    : territorial ? "Selecione um município, distrito ou bairro da notificação para consultar."
+    : "Cobertura Nacional em tempo integral. Selecione uma região, estado ou município para explorar.";
+  const panel = {
+    municipal,
+    filters,
+    onChange: setFilters,
+    diseases: diseases.data ?? [],
+    diseasesLoading: diseases.isPending,
+    diseasesError: diseases.isError,
+    retryDiseases: () => { void diseases.refetch(); },
+    selectionName: selectedGeography?.name ?? mapViews[mapLevel].title,
+    selectionInfo,
+    demo: isDemo,
+    availableYears: metadata.data?.availableYears ?? [],
+    diseaseAvailableYears,
+    unavailableYear,
+    availableMonths: filters.year === "ALL" ? Array.from({ length: 12 }, (_, index) => index + 1) : diseaseYears[String(filters.year)] ?? metadata.data?.availableMonthsByYear[String(filters.year)] ?? [],
+  };
+  return { navigation: { ...navigation, select: selectGeography }, mapLevel, selectedGeography, select: selectGeography, navigate, goBack, skipDistricts, diseases, metadata, filters, geography, query, districtQuery, items, municipal, territorial, selectionInfo, panel, municipalityOnly };
+}

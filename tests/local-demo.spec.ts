@@ -125,4 +125,22 @@ test("fluxo local de redefinição de senha e persistência das alterações", a
 
 test("notificação veterinária aceita envio sintético", async ({ page }) => {
   await login(page);
-... (+19 lines) [see remaining: rtk proxy git show HEAD:tests/local-demo.spec.ts | tail -n +128]
+  await page.goto("/notificacoes-animais");
+  await page.getByLabel("Clínica").selectOption("11111111-1111-4111-8111-111111111111");
+  await page.getByRole("button", { name: "Próxima etapa" }).click();
+  await page.getByLabel("Espécie").selectOption("1");
+  await page.getByLabel("Castração").selectOption("2");
+  for (let step = 0; step < 4; step += 1) await page.getByRole("button", { name: "Próxima etapa" }).click();
+  await page.getByLabel(/Declaro que os dados têm fonte legítima/).check();
+  await page.getByRole("button", { name: "Enviar notificação" }).click();
+  await expect(page.getByText(/Notificação registrada: DEMO-/)).toBeVisible();
+});
+
+test("controles responsivos não ampliam a página em larguras móveis e intermediárias", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.getByRole("link", { name: "Usuários", exact: true }).click();
+  for (const width of [390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+});
