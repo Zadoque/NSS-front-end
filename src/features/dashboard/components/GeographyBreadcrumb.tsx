@@ -1,10 +1,12 @@
 import type { GeographySelection, MapLevel } from "../domain/epidemiologyTypes";
+import { isDemo } from "../api/sources/dataSource";
 const levels: MapLevel[] = [
   "BRAZIL_REGIONS",
   "SOUTHEAST_STATES",
   "NATIONAL_STATES",
   "RJ_MUNICIPALITIES",
   "NATIONAL_MUNICIPALITIES",
+  "CAMPOS_MUNICIPALITY",
   "CAMPOS_DISTRICTS",
   "CAMPOS_NEIGHBORHOODS",
   "MUNICIPALITY_DISTRICTS",
@@ -16,6 +18,7 @@ const labels: Record<MapLevel, string> = {
   NATIONAL_STATES: "Estados do Brasil",
   RJ_MUNICIPALITIES: "Rio de Janeiro",
   NATIONAL_MUNICIPALITIES: "Municípios do estado",
+  CAMPOS_MUNICIPALITY: "Campos dos Goytacazes",
   CAMPOS_DISTRICTS: "Campos dos Goytacazes",
   CAMPOS_NEIGHBORHOODS: "Distrito Sede",
   MUNICIPALITY_DISTRICTS: "Distritos do município",
@@ -25,10 +28,14 @@ export function GeographyBreadcrumb({
   level,
   navigate,
   selected,
+  goBack,
+  skipDistricts,
 }: {
   level: MapLevel;
   navigate: (level: MapLevel) => void;
   selected?: GeographySelection | null;
+  goBack: () => void;
+  skipDistricts: boolean;
 }) {
   const index = levels.indexOf(level);
   const visible = level === "NATIONAL_STATES"
@@ -36,9 +43,12 @@ export function GeographyBreadcrumb({
     : level === "NATIONAL_MUNICIPALITIES"
       ? ["BRAZIL_REGIONS", "NATIONAL_STATES", "NATIONAL_MUNICIPALITIES"] as MapLevel[]
       : level === "MUNICIPALITY_NEIGHBORHOODS"
-        ? ["BRAZIL_REGIONS", "NATIONAL_STATES", "NATIONAL_MUNICIPALITIES", "MUNICIPALITY_DISTRICTS", "MUNICIPALITY_NEIGHBORHOODS"] as MapLevel[]
+        ? (["BRAZIL_REGIONS", "NATIONAL_STATES", "NATIONAL_MUNICIPALITIES", "MUNICIPALITY_DISTRICTS", "MUNICIPALITY_NEIGHBORHOODS"] as MapLevel[])
+          .filter((step) => !skipDistricts || step !== "MUNICIPALITY_DISTRICTS")
         : level === "MUNICIPALITY_DISTRICTS"
-          ? ["BRAZIL_REGIONS", "NATIONAL_STATES", "NATIONAL_MUNICIPALITIES", "MUNICIPALITY_DISTRICTS"] as MapLevel[]
+          ? (isDemo
+            ? ["BRAZIL_REGIONS", "SOUTHEAST_STATES", "RJ_MUNICIPALITIES", "MUNICIPALITY_DISTRICTS"]
+            : ["BRAZIL_REGIONS", "NATIONAL_STATES", "NATIONAL_MUNICIPALITIES", "MUNICIPALITY_DISTRICTS"]) as MapLevel[]
         : level === "CAMPOS_DISTRICTS" ? ["BRAZIL_REGIONS", "SOUTHEAST_STATES", "RJ_MUNICIPALITIES", "CAMPOS_DISTRICTS"] as MapLevel[]
           : level === "CAMPOS_NEIGHBORHOODS" ? ["BRAZIL_REGIONS", "SOUTHEAST_STATES", "RJ_MUNICIPALITIES", "CAMPOS_DISTRICTS", "CAMPOS_NEIGHBORHOODS"] as MapLevel[]
             : levels.slice(0, index + 1);
@@ -57,7 +67,7 @@ export function GeographyBreadcrumb({
         ))}
       </ol>
       {index > 0 && (
-        <button onClick={() => navigate(visible[Math.max(0, visible.length - 2)])}>← Voltar</button>
+        <button onClick={goBack}>← Voltar</button>
       )}
     </nav>
   );
