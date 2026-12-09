@@ -8,6 +8,7 @@ import { CAMPOS_MUNICIPALITY_CODE, CAMPOS_SEAT_DISTRICT_CODE } from "../../geogr
 type TerritoryProperties = { territoryId: string; name: string; parentDistrictId?: string };
 const districts = (districtsMap as FeatureCollection<Geometry, TerritoryProperties>).features;
 const neighborhoods = (neighborhoodsMap as FeatureCollection<Geometry, TerritoryProperties>).features;
+const availableMonthsByDiseaseAndYear: Record<string, Record<string, number[]>> = { DENG: { "2026": [1, 2] }, FMAC: { "2024": [1, 2], "2025": [1], "2026": [] }, TOXC: { "2023": [1], "2024": [1] } };
 
 function response(request: EpidemiologyRequest, items: EpidemiologyItem[], total: number | null, mapped: number, unmapped: number, status: "AVAILABLE" | "UNAVAILABLE" | "PARTIAL"): EpidemiologyResponse {
   return { metric: "notifications", geography: request.geography, filters: { disease: request.disease, year: request.year, month: request.month, ...(request.sex ? { sex: request.sex } : {}), ...(request.ageBand ? { ageBand: request.ageBand } : {}) }, totalNotifications: total, coverage: { status, mappedNotificationsTotal: mapped, unmappedNotificationsTotal: unmapped } , items };
@@ -15,10 +16,12 @@ function response(request: EpidemiologyRequest, items: EpidemiologyItem[], total
 
 export const mockDataSource: EpidemiologyDataSource = {
   async listDiseases() { return ["DENG", "FMAC", "TOXC"]; },
-  async getMetadata() { return { availableYears: [2023, 2024, 2025, 2026], availableMonthsByYear: { "2023": Array.from({ length: 12 }, (_, i) => i + 1), "2024": Array.from({ length: 12 }, (_, i) => i + 1), "2025": Array.from({ length: 12 }, (_, i) => i + 1), "2026": Array.from({ length: 10 }, (_, i) => i + 1) }, municipalityOnlyScopes: [{ disease: "SIFA", year: 2025 }], publicationFingerprint: "DEMO" }; },
+  async getMetadata() { return { availableYears: [2023, 2024, 2025, 2026], availableMonthsByYear: { "2023": [1], "2024": [1, 2], "2025": [1], "2026": [1, 2] }, availableMonthsByDiseaseAndYear, municipalityOnlyScopes: [{ disease: "SIFA", year: 2025 }], publicationFingerprint: "DEMO" }; },
   async getEpidemiology(request) {
     await new Promise((resolve) => setTimeout(resolve, 180));
-    if (request.disease !== "DENG" || request.year !== 2026 || request.month !== 1) {
+    const diseaseYears = availableMonthsByDiseaseAndYear[request.disease] ?? {};
+    const yearMonths = request.year === "ALL" ? Object.values(diseaseYears).flat() : diseaseYears[String(request.year)] ?? [];
+    if (!yearMonths.length || (request.month !== "ALL" && !yearMonths.includes(request.month))) {
       return response(request, [], null, 0, 0, "UNAVAILABLE");
     }
     if (request.geography === "MUNICIPALITY") {
@@ -26,6 +29,7 @@ export const mockDataSource: EpidemiologyDataSource = {
       return response(request, items, 265, 265, 0, "AVAILABLE");
     }
     if (request.geography === "DISTRICT" && request.municipalityCode === CAMPOS_MUNICIPALITY_CODE) {
+      if (request.disease === "DENG" && request.year === 2026 && request.month === 2) return response(request, [], 0, 0, 0, "AVAILABLE");
       const items = districts.map((feature, index) => ({ code: String(feature.properties?.territoryId), name: String(feature.properties?.name), notificationsTotal: index === 0 ? 27 : index % 3 === 0 ? 0 : 4 + index }));
       return response(request, items, 120, 114, 6, "PARTIAL");
     }

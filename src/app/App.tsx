@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { mockAuth } from "../features/auth/model/mockAuth";
 import { realAuth, type AuthClient } from "../features/auth/model/realAuth";
 import { isDemo, isProdMock } from "../features/dashboard/api/sources/dataSource";
@@ -7,10 +7,13 @@ import { useSession } from "../features/auth/model/useSession";
 import { PublicHeader } from "../shared/layout/PublicHeader";
 import { PublicFooter } from "../shared/layout/PublicFooter";
 import { AUTHENTICATED_LAYOUT_PATHS, isClientRoute, PUBLIC_LAYOUT_PATHS, ROUTES } from "../shared/navigation/routes";
+import { isLocalMock } from "../shared/api/runtime";
+import { resetLocalMock, resetLocalMockSession } from "../shared/api/localMock";
 
 export function App() {
   const auth: AuthClient = isDemo ? mockAuth : realAuth;
   const [path, setPath] = useState(window.location.pathname);
+  const previousPath = useRef(path);
   const { session, ready: authReady, logout: logoutSession } = useSession(auth, isDemo);
   const headingReady = path === "/" || authReady;
   const publicLayout = PUBLIC_LAYOUT_PATHS.has(path) || path.startsWith(`${ROUTES.news}/`);
@@ -47,7 +50,8 @@ export function App() {
         : path === "/buscar"
           ? "Buscar | NSS — UENF"
         : "NSS — Núcleo de Situação de Saúde";
-    if (headingReady) {
+    if (headingReady && previousPath.current !== path) {
+      previousPath.current = path;
       document.querySelector("h1")?.setAttribute("tabindex", "-1");
       document.querySelector("h1")?.focus();
     }
@@ -72,7 +76,8 @@ export function App() {
     event.preventDefault();
     window.history.pushState(null, "", url);
     setPath(url.pathname);
-    window.scrollTo(0, 0);
+    if (url.hash) window.setTimeout(() => document.getElementById(decodeURIComponent(url.hash.slice(1)))?.scrollIntoView(), 0);
+    else window.scrollTo(0, 0);
   }
   async function logout() {
     try {
@@ -92,7 +97,7 @@ export function App() {
   return (
     <div onClick={followLink}>
       {sharedNavigation && <PublicHeader path={path} session={session} onLogout={logout} />}
-      {sharedNavigation && (isDemo || isProdMock) && <div className="preview-banner"><div><span className="preview-label">PRÉVIA</span><span>Ambiente de demonstração. Nenhum formulário envia informações ao NSS.</span></div></div>}
+      {sharedNavigation && (isDemo || isProdMock) && <div className="preview-banner"><div className="flex flex-wrap items-center gap-2"><span className="preview-label">PRÉVIA</span><span>{isLocalMock ? "Demonstração local com dados sintéticos. Nenhuma informação é enviada ao NSS." : "Ambiente de demonstração. Nenhum formulário envia informações ao NSS."}</span>{isLocalMock && <button className="ml-0 min-h-10 w-full shrink-0 rounded border border-[#8ba4b4] bg-white px-3 text-xs font-bold text-nss-blue sm:ml-auto sm:w-auto" type="button" onClick={() => { resetLocalMock(); resetLocalMockSession(); window.location.reload(); }}>Restaurar demonstração</button>}</div></div>}
       {sharedNavigation ? <div id="main-content" tabIndex={-1}><AppRoutes path={path} session={session} auth={auth} demo={isDemo} prodMock={isProdMock} go={go} logout={logout} /></div> : <AppRoutes path={path} session={session} auth={auth} demo={isDemo} prodMock={isProdMock} go={go} logout={logout} />}
       {sharedNavigation && <PublicFooter />}
     </div>

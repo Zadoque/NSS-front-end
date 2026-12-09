@@ -15,6 +15,19 @@ for (const [disease,file] of Object.entries(manifest.files)) {
     expect(rows.reduce((sum,row) => sum + row[8],0)).toBe(file.notifications);
   });
 }
+test('manifest records available months for each disease and year', () => {
+  expect(manifest.availableMonthsByDiseaseAndYear).toBeDefined();
+  for (const [disease, file] of Object.entries(manifest.files)) {
+    const rows: SnapshotRow[] = JSON.parse(readFileSync(new URL(file.path, root), 'utf8'));
+    const byYear = new Map<number, Set<number>>();
+    for (const [year, month] of rows) {
+      if (!byYear.has(year)) byYear.set(year, new Set());
+      byYear.get(year)!.add(month);
+    }
+    const actual = Object.fromEntries([...byYear].sort(([a], [b]) => a - b).map(([year, months]) => [String(year), [...months].sort((a, b) => a - b)]));
+    expect(manifest.availableMonthsByDiseaseAndYear?.[disease]).toEqual(actual);
+  }
+});
 for (const [index,check] of oracle.entries()) test(`SQL-${index + 1}: ${JSON.stringify(check.request)}`, () => {
   const rows = JSON.parse(readFileSync(new URL(manifest.files[check.request.disease].path, root), 'utf8'));
   const actual = aggregateSnapshot(manifest, rows, check.request);

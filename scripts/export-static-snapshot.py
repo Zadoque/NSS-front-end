@@ -72,9 +72,11 @@ target.mkdir(parents=True, exist_ok=True)
 def encode(value): return json.dumps(value, ensure_ascii=False, separators=(',',':')).encode()
 grouped = collections.defaultdict(list)
 months = collections.defaultdict(set)
+disease_months = collections.defaultdict(lambda: collections.defaultdict(set))
 for r in rows:
     grouped[r['disease_codigo']].append([r['ano'],r['mes'],r['cd_mun'],r['cd_sexo'],r['age_band'],r['notification_district_id'],r['notification_neighborhood_id'],r['notification_territory_status'],r['count']])
     months[str(r['ano'])].add(r['mes'])
+    disease_months[r['disease_codigo']][str(r['ano'])].add(r['mes'])
 files = {}
 for disease, data in sorted(grouped.items()):
     content = encode(data)
@@ -82,7 +84,7 @@ for disease, data in sorted(grouped.items()):
     filename = f'{disease.lower()}-{digest[:12]}.json'
     (target / filename).write_bytes(content)
     files[disease] = {'path':filename,'sha256':digest,'rows':len(data),'notifications':sum(x[-1] for x in data)}
-manifest = {'schemaVersion':1,'exportedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'sourcePublishedAt':published,'source':'SINAN/PySUS → NSS Gold Serving → PostgreSQL analytics','perspective':'Local da unidade notificadora, não residência','totalNotifications':totals['total'],'sourceRows':totals['rows'],'snapshotRows':len(rows),'files':files,'catalog':catalog,'availableYears':sorted(map(int, months)),'availableMonthsByYear':{y:sorted(m) for y,m in sorted(months.items())}}
+manifest = {'schemaVersion':1,'exportedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'sourcePublishedAt':published,'source':'SINAN/PySUS → NSS Gold Serving → PostgreSQL analytics','perspective':'Local da unidade notificadora, não residência','totalNotifications':totals['total'],'sourceRows':totals['rows'],'snapshotRows':len(rows),'files':files,'catalog':catalog,'availableYears':sorted(map(int, months)),'availableMonthsByYear':{y:sorted(m) for y,m in sorted(months.items())},'availableMonthsByDiseaseAndYear':{disease:{year:sorted(values) for year,values in sorted(years.items())} for disease,years in sorted(disease_months.items())}}
 (target / 'manifest.json').write_bytes(encode(manifest))
 # Descarta apenas versões antigas geradas por este exportador nesta pasta dedicada.
 for previous in target.glob('*.json'):

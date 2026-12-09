@@ -52,7 +52,8 @@ export const apiDataSource: EpidemiologyDataSource = {
     return parsed.data.items;
   },
   async getMetadata() {
-    return currentMetadata();
+    const metadata = await currentMetadata();
+    return metadata;
   },
   async getEpidemiology(request: EpidemiologyRequest): Promise<EpidemiologyResponse> {
     const metadata = await currentMetadata();

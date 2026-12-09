@@ -1,14 +1,16 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { requestJson } from "../../../shared/api/http";
+import { isLocalMock } from "../../../shared/api/runtime";
 
-const acceptedSchema = z.object({ accepted: z.literal(true), message: z.string(), trackingHint: z.string().optional() });
+const acceptedSchema = z.object({ accepted: z.literal(true), message: z.string(), trackingHint: z.string().optional(), demoTrackingUrl: z.string().optional() });
 const permissionChoices = {
   human: ["map.human.view"],
   animal: ["map.animal.view"],
   both: ["map.human.view", "map.animal.view"],
 } as const;
 type Purpose = keyof typeof permissionChoices;
+type Toast = { kind: "success" | "error"; message: string };
 
 export function AccessRequestPage() {
   const [name, setName] = useState("");
@@ -20,7 +22,24 @@ export function AccessRequestPage() {
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [demoTrackingUrl, setDemoTrackingUrl] = useState("");
   const [error, setError] = useState("");
+  const [toast, setToast] = useState<Toast | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  async function copyTrackingLink() {
+    try {
+      await navigator.clipboard.writeText(new URL(demoTrackingUrl, window.location.origin).href);
+      setToast({ kind: "success", message: "Link de acompanhamento copiado." });
+    } catch {
+      setToast({ kind: "error", message: "Não foi possível copiar o link. Você ainda pode abrir o endereço acima." });
+    }
+  }
 
   function continueToReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,6 +62,8 @@ export function AccessRequestPage() {
         body: JSON.stringify({ name: name.trim(), email: email.trim(), reason: reason.trim(), requestedPermissions: permissionChoices[purpose], reviewConfirmed: confirmed, privacyNoticeAcknowledged: privacy }),
       }));
       setMessage(`${response.message}${response.trackingHint ? ` Guarde os dados de acompanhamento: ${response.trackingHint}.` : ""}`);
+      if (isLocalMock) setDemoTrackingUrl(response.demoTrackingUrl ?? "");
+      setToast({ kind: "success", message: "Confirme o e-mail enviado para que seu pedido de acesso seja efetivado." });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Não foi possível enviar a solicitação.");
     } finally {
@@ -53,7 +74,8 @@ export function AccessRequestPage() {
   return <main className="auth-page"><section className="card auth-card access-request-card">
     <p className="eyebrow">PEDIDO DE ACESSO</p><h1>Solicitar acesso</h1>
     <p>Informe como pretende usar os painéis. A solicitação será revisada antes de qualquer permissão ser concedida.</p>
-    {message ? <><p className="form-success" role="status">{message}</p><p>O pedido de e-mail foi aceito para processamento. Esta confirmação não comprova a entrega da mensagem.</p><a href="/acompanhar-solicitacao">Acompanhar ou reenviar confirmação</a></> : !review ? <form onSubmit={continueToReview}>
+    {toast && <div className={`fixed inset-x-4 top-4 z-50 mx-auto flex max-w-lg items-start gap-3 rounded-xl border p-4 shadow-lg sm:left-auto sm:right-6 sm:mx-0 ${toast.kind === "success" ? "border-blue-200 bg-blue-50 text-blue-950" : "border-rose-200 bg-rose-50 text-rose-950"}`} role={toast.kind === "error" ? "alert" : "status"} aria-live={toast.kind === "error" ? "assertive" : "polite"}><p className="flex-1 text-sm">{toast.message}</p><button className="rounded px-2 py-1 text-sm font-semibold hover:bg-black/5" onClick={() => setToast(null)} aria-label="Fechar aviso">Fechar</button></div>}
+    {message ? <><p className="form-success" role="status">{message}</p><p>O pedido foi registrado e só será efetivado após a confirmação do e-mail. A solicitação de envio não comprova que a mensagem foi entregue.</p>{demoTrackingUrl ? <div className="mt-4 grid gap-3"><a className="break-all" href={demoTrackingUrl}>Acompanhar esta solicitação de demonstração</a><button className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-nss-blue bg-white px-4 py-2 text-sm font-semibold text-nss-blue transition hover:bg-nss-blue/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nss-blue sm:w-fit" type="button" onClick={() => void copyTrackingLink()}>Copiar link de acompanhamento</button></div> : <a href="/acompanhar-solicitacao">Acompanhar ou reenviar confirmação</a>}</> : !review ? <form onSubmit={continueToReview}>
       <label htmlFor="access-name">Nome</label><input id="access-name" value={name} onChange={event => setName(event.target.value)} minLength={2} maxLength={150} autoComplete="name" required />
       <label htmlFor="access-email">E-mail</label><input id="access-email" type="email" value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" required />
       <fieldset className="access-purpose"><legend>Finalidade do acesso</legend>

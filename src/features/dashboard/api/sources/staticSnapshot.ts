@@ -9,6 +9,7 @@ export type SnapshotManifest = {
   files: Record<string, { path: string; sha256: string; rows: number; notifications: number }>;
   availableYears: number[];
   availableMonthsByYear: Record<string, number[]>;
+  availableMonthsByDiseaseAndYear?: Record<string, Record<string, number[]>>;
   catalog: { code: string; name: string; type: string; municipalityCode: string; parentDistrictId: string | null }[];
   municipalityOnlyScopes?: { disease: string; year: number }[];
 };

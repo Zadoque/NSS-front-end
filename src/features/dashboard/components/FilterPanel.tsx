@@ -14,6 +14,8 @@ export type FilterPanelProps = {
   demo: boolean;
   municipal: boolean;
   availableYears: number[];
+  diseaseAvailableYears: number[];
+  unavailableYear: boolean;
   availableMonths: number[];
 };
 const months = [
@@ -98,6 +100,8 @@ export function FilterPanel({
   selectionInfo,
   demo,
   availableYears,
+  diseaseAvailableYears,
+  unavailableYear,
   availableMonths,
 }: FilterPanelProps) {
   const id = useId();
@@ -149,7 +153,9 @@ export function FilterPanel({
           >
             <option value="ALL">Todos os anos</option>
             {availableYears.map((y) => (
-              <option key={y}>{y}</option>
+              <option key={y} value={y} disabled={!diseaseAvailableYears.includes(y)}>
+                {diseaseAvailableYears.includes(y) ? y : `${y} — SINAN Indisponível`}
+              </option>
             ))}
           </select>
         </div>
@@ -158,6 +164,7 @@ export function FilterPanel({
           <select
             id={`${id}-month`}
             value={filters.month}
+            disabled={unavailableYear}
             onChange={(e) =>
               onChange({
                 ...filters,

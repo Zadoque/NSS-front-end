@@ -1,6 +1,9 @@
 import { realAuth } from "../../features/auth/model/realAuth";
+import { isLocalMock } from "./runtime";
+import { localMockRequest } from "./localMock";
 
 export async function getJson(path: string, allowRefresh = true): Promise<unknown> {
+  if (isLocalMock) return localMockRequest(path);
   const base = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
   const token = realAuth.getAccessToken();
   const revision = realAuth.getRevision();
@@ -44,6 +47,7 @@ async function csrfToken(): Promise<string> {
 }
 
 export async function requestJson(path: string, init: RequestInit = {}, allowRefresh = true): Promise<unknown> {
+  if (isLocalMock) return localMockRequest(path, init);
   const base = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
   const token = realAuth.getAccessToken();
   const revision = realAuth.getRevision();

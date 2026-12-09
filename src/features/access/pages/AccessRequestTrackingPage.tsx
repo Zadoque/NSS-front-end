@@ -4,8 +4,9 @@ import { requestJson } from "../../../shared/api/http";
 type Tracking = { id: string; status: string; createdAt: string; emailVerifiedAt: string | null };
 
 export function AccessRequestTrackingPage() {
-  const [protocol, setProtocol] = useState("");
-  const [secret, setSecret] = useState("");
+  const trackingParams = new URLSearchParams(window.location.search);
+  const [protocol, setProtocol] = useState(trackingParams.get("protocol") ?? "");
+  const [secret, setSecret] = useState(trackingParams.get("secret") ?? "");
   const [tracking, setTracking] = useState<Tracking | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");

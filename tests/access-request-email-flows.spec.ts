@@ -57,9 +57,13 @@ test("decide solicitação administrativa com step-up e chave idempotente", asyn
   });
   await page.goto(`${base}/admin/solicitacoes-acesso`);
   await expect(page.getByRole("heading", { name: "Solicitações de acesso" })).toBeVisible();
-  await page.getByLabel("Senha atual para confirmar a decisão").fill("admin-password");
-  await page.getByRole("button", { name: "Aprovar" }).click();
-  await expect(page.getByRole("status")).toContainText("entrega ainda pode estar pendente");
+  await page.getByRole("button", { name: "Aprovar solicitação" }).click();
+  const confirmDecision = page.getByRole("dialog").getByRole("button", { name: "Confirmar decisão" });
+  await expect(confirmDecision).toHaveCSS("background-color", "rgb(11, 58, 110)");
+  await expect(confirmDecision).toHaveCSS("color", "rgb(255, 255, 255)");
+  await page.getByRole("dialog").getByLabel("Senha atual").fill("admin-password");
+  await confirmDecision.click();
+  await expect(page.locator("[role=status].fixed")).toContainText("a entrega do e-mail ainda pode estar pendente");
   expect(request?.headers["idempotency-key"]).toMatch(/^[0-9a-f-]{36}$/i);
   expect(request?.headers["x-step-up-proof"]).toBe("proof-test");
   expect(request?.body).toMatchObject({ decision: "APPROVE", approvedPermissions: ["map.human.view"] });

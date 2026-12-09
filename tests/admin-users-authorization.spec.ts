@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("exibe papéis e grants atuais na gestão administrativa", async ({ page }) => {
+test("exibe funções e acessos atuais na gestão administrativa", async ({ page }) => {
   const base = process.env.PLAYWRIGHT_API_BASE_URL || "http://127.0.0.1:39174";
   await page.route("**/api/v1/auth/csrf", route => route.fulfill({ status: 204, headers: { "Set-Cookie": "XSRF-TOKEN=csrf-test; Path=/; SameSite=Strict" } }));
   await page.route("**/api/v1/auth/step-up", route => route.fulfill({ json: { proof: "proof-test", expiresInSeconds: 300 } }));
@@ -29,25 +29,41 @@ test("exibe papéis e grants atuais na gestão administrativa", async ({ page })
     resetHeaders = route.request().headers();
     await route.fulfill({ status: 204, body: "" });
   });
+  let roleChange: { body: Record<string, unknown>; headers: Record<string, string> } | null = null;
+  await page.route("**/api/v1/users/2/roles", async route => {
+    roleChange = { body: route.request().postDataJSON() as Record<string, unknown>, headers: route.request().headers() };
+    await route.fulfill({ json: { updated: true } });
+  });
 
   await page.goto(`${base}/admin/usuarios`);
-  await expect(page.getByText(/Papéis: REPRESENTANTE_MUNICIPAL/)).toBeVisible();
-  await expect(page.getByText(/Grants: map\.human\.view/)).toBeVisible();
-  await expect(page.getByText(/CLINIC:11111111-1111-1111-1111-111111111111/)).toBeVisible();
-  await page.getByRole("button", { name: "Papéis e grants" }).click();
-  await expect(page.getByLabel("Motivo auditável")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Conceder papel a user@nss\.test/ })).toBeVisible();
+  const userRow = page.getByRole("listitem").filter({ hasText: "user@nss.test" });
+  await expect(userRow.locator("dd").nth(0)).toHaveText("Representante municipal");
+  await expect(userRow.locator("dd").nth(1)).toContainText("Consultar dados de saúde humana");
+  await expect(userRow.locator("dd").nth(1)).toContainText("clínica 11111111-1111-1111-1111-111111111111");
+  await expect(page.locator("main > section input[type=password]")).toHaveCount(0);
+  await page.getByRole("button", { name: "Gerenciar funções e acessos" }).click();
+  await expect(page.getByLabel("Motivo da alteração")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Conceder função a user@nss\.test/ })).toBeVisible();
+  await page.getByLabel("Motivo da alteração").fill("Ajuste de acesso solicitado pela coordenação.");
+  await page.getByRole("button", { name: /Conceder função a user@nss\.test/ }).click();
+  await page.getByRole("dialog").getByLabel("Senha atual").fill("admin-password");
+  await page.getByRole("dialog").getByRole("button", { name: "Confirmar ação" }).click();
+  await expect(page.locator("[role=status].fixed")).toContainText("Acesso atualizado.");
+  expect(roleChange?.body).toMatchObject({ role: "USUARIO_COMUM", reason: "Ajuste de acesso solicitado pela coordenação.", stepUpProof: "proof-test" });
+  expect(roleChange?.headers["x-step-up-proof"]).toBe("proof-test");
 
   await page.getByLabel("E-mail", { exact: true }).fill("convite@nss.test");
   await page.getByLabel("Papel inicial").selectOption("USUARIO_COMUM");
-  await page.getByLabel("Senha atual", { exact: true }).fill("admin-password");
   await page.getByRole("button", { name: "Enviar convite" }).click();
-  await expect(page.locator(".form-success")).toContainText("entrega ainda pode estar pendente");
+  await page.getByRole("dialog").getByLabel("Senha atual").fill("admin-password");
+  await page.getByRole("dialog").getByRole("button", { name: "Confirmar ação" }).click();
+  await expect(page.locator("[role=status].fixed")).toContainText("entrega ainda pode estar pendente");
   expect(invitation?.body).toEqual({ email: "convite@nss.test", role: "USUARIO_COMUM" });
   expect(invitation?.headers["x-step-up-proof"]).toBe("proof-test");
   expect(invitation?.headers["idempotency-key"]).toMatch(/^[0-9a-f-]{36}$/i);
-  await page.getByLabel("Senha atual para operações administrativas").fill("admin-password");
-  await page.getByRole("button", { name: "Resetar senha" }).click();
-  await expect(page.locator(".form-success")).toContainText("entrega ainda pode estar pendente");
+  await page.getByRole("button", { name: "Redefinir senha" }).click();
+  await page.getByRole("dialog").getByLabel("Senha atual").fill("admin-password");
+  await page.getByRole("dialog").getByRole("button", { name: "Confirmar ação" }).click();
+  await expect(page.locator("[role=status].fixed")).toContainText("entrega ainda pode estar pendente");
   expect(resetHeaders["x-step-up-proof"]).toBe("proof-test");
 });

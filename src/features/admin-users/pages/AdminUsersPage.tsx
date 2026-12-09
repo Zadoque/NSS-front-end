@@ -1,26 +1,43 @@
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { requestJson, getJson } from "../../../shared/api/http";
 import { z } from "zod";
+import { permissionLabel, roleLabel } from "../../../shared/accessLabels";
+import { isLocalMock } from "../../../shared/api/runtime";
 
 type Grant = { permission: string; scopeType?: string | null; clinicId?: string | null };
 type User = { id: number; email: string; name?: string; active: boolean; roles?: string[]; permissions?: string[]; grants?: Grant[] };
 type Invite = { id: number; email: string; expiresAt: string };
 type UserPage = { items: User[]; page: number; size: number; hasNext: boolean; totalItems: number };
 type AuthorizationKind = "role" | "grant";
+type ProtectedAction = { type: "invite" } | { type: "reset"; user: User } | { type: "role"; user: User; value: string; revoke: boolean };
+type PasswordConfirmation = { action: ProtectedAction; password: string };
+type Toast = { kind: "success" | "error"; message: string };
 
 const roles = ["USUARIO_COMUM", "CHEFE_GERAL", "ADMINISTRADOR", "AGENTE_EPIDEMIOLOGICO", "REPRESENTANTE_CLINICA", "REPRESENTANTE_MUNICIPAL", "ANALISTA_DADOS", "ESCRITOR", "ESCRITOR_CHEFE"];
 const grants = ["map.human.view", "map.animal.view"];
 const stepUpSchema = z.object({ proof: z.string().min(1) });
+const fieldClass = "grid gap-2 text-sm font-semibold text-slate-800";
+const inputClass = "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base font-normal text-slate-900 shadow-sm outline-none transition focus:border-nss-blue focus:ring-2 focus:ring-nss-blue/20 disabled:cursor-not-allowed disabled:bg-slate-100";
+const buttonClass = "inline-flex min-h-11 items-center justify-center rounded-lg border border-nss-blue bg-white px-4 py-2 text-center text-sm font-semibold text-nss-blue transition-colors hover:bg-nss-blue/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nss-blue disabled:cursor-not-allowed disabled:opacity-50";
 
 function AuthorizationControls({ user, busy, reason, setReason, role, setRole, grant, setGrant, clinicId, setClinicId, onChange }: {
   user: User; busy: boolean; reason: string; setReason: Dispatch<SetStateAction<string>>;
   role: string; setRole: Dispatch<SetStateAction<string>>; grant: string; setGrant: Dispatch<SetStateAction<string>>; clinicId: string; setClinicId: Dispatch<SetStateAction<string>>;
   onChange: (kind: AuthorizationKind, value: string, revoke?: boolean) => void;
 }) {
-  return <div className="admin-authorization" id={`authorization-${user.id}`} aria-label={`Autorização de ${user.email}`}>
-    <label>Motivo auditável<input value={reason} onChange={e => setReason(e.target.value)} disabled={busy} /></label>
-    <fieldset><legend>Papéis</legend><label>Papel<select value={role} onChange={e => setRole(e.target.value)} disabled={busy}>{roles.map(value => <option key={value}>{value}</option>)}</select></label><button className="admin-action" aria-label={`Conceder papel a ${user.email}`} disabled={busy} onClick={() => onChange("role", role)}>Conceder papel</button><button className="admin-action" aria-label={`Revogar papel de ${user.email}`} disabled={busy} onClick={() => onChange("role", role, true)}>Revogar papel</button></fieldset>
-    <fieldset><legend>Grants de mapa</legend><label>Grant<select value={grant} onChange={e => setGrant(e.target.value)} disabled={busy}>{grants.map(value => <option key={value} value={value}>{value}</option>)}</select></label><label>ID da clínica para grant animal<input placeholder="UUID opcional" value={clinicId} onChange={e => setClinicId(e.target.value)} disabled={busy} /></label><button className="admin-action" aria-label={`Conceder grant a ${user.email}`} disabled={busy} onClick={() => onChange("grant", grant)}>Conceder grant</button><button className="admin-action" aria-label={`Revogar grant de ${user.email}`} disabled={busy} onClick={() => onChange("grant", grant, true)}>Revogar grant</button></fieldset>
+  return <div className="mt-5 grid gap-5 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5 md:grid-cols-2" id={`authorization-${user.id}`} aria-label={`Autorização de ${user.email}`}>
+    <section className="grid content-start gap-4">
+      <div><h3 className="text-base font-semibold text-slate-900">Funções no sistema</h3><p className="mt-1 text-sm text-slate-600">Defina o papel que orienta as atividades desta pessoa.</p></div>
+      <label className={fieldClass}>Função<select className={inputClass} value={role} onChange={event => setRole(event.target.value)} disabled={busy}>{roles.map(value => <option key={value} value={value}>{roleLabel(value)}</option>)}</select></label>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2"><button className={buttonClass} aria-label={`Conceder função a ${user.email}`} disabled={busy} onClick={() => onChange("role", role)}>Conceder função</button><button className={buttonClass} aria-label={`Revogar função de ${user.email}`} disabled={busy} onClick={() => onChange("role", role, true)}>Revogar função</button></div>
+    </section>
+    <section className="grid content-start gap-4">
+      <div><h3 className="text-base font-semibold text-slate-900">Acessos aos painéis</h3><p className="mt-1 text-sm text-slate-600">Escolha quais informações podem ser consultadas.</p></div>
+      <label className={fieldClass}>Área de acesso<select className={inputClass} value={grant} onChange={event => setGrant(event.target.value)} disabled={busy}>{grants.map(value => <option key={value} value={value}>{permissionLabel(value)}</option>)}</select></label>
+      <label className={fieldClass}>Clínica (opcional)<input className={inputClass} placeholder="Deixe vazio para acesso geral" value={clinicId} onChange={event => setClinicId(event.target.value)} disabled={busy} /></label>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2"><button className={buttonClass} aria-label={`Liberar acesso para ${user.email}`} disabled={busy} onClick={() => onChange("grant", grant)}>Liberar acesso</button><button className={buttonClass} aria-label={`Remover acesso de ${user.email}`} disabled={busy} onClick={() => onChange("grant", grant, true)}>Remover acesso</button></div>
+    </section>
+    <label className={`${fieldClass} md:col-span-2`}>Motivo da alteração<input className={inputClass} value={reason} onChange={event => setReason(event.target.value)} disabled={busy} placeholder="Explique o motivo da mudança" /></label>
   </div>;
 }
 
@@ -29,100 +46,59 @@ export function AdminUsersPage({ onBack }: { onBack: () => void }) {
   const [invites, setInvites] = useState<Invite[]>([]);
   const [search, setSearch] = useState("");
   const [email, setEmail] = useState("");
-  const [invitePassword, setInvitePassword] = useState("");
   const [inviteRole, setInviteRole] = useState("USUARIO_COMUM");
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [toast, setToast] = useState<Toast | null>(null);
   const [page, setPage] = useState(0);
   const [hasNext, setHasNext] = useState(false);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [loadingInvites, setLoadingInvites] = useState(false);
   const [sendingInvite, setSendingInvite] = useState(false);
   const [activeAction, setActiveAction] = useState("");
-  const [deliveryEmail, setDeliveryEmail] = useState("");
+  const [demoLink, setDemoLink] = useState("");
   const [authorizationUser, setAuthorizationUser] = useState<number | null>(null);
   const [authorizationRole, setAuthorizationRole] = useState(roles[0]);
   const [authorizationGrant, setAuthorizationGrant] = useState(grants[0]);
   const [authorizationClinicId, setAuthorizationClinicId] = useState("");
   const [authorizationReason, setAuthorizationReason] = useState("");
-  const [stepUpPassword, setStepUpPassword] = useState("");
   const [authorizationBusy, setAuthorizationBusy] = useState(false);
+  const [passwordConfirmation, setPasswordConfirmation] = useState<PasswordConfirmation | null>(null);
+  const [confirmingPassword, setConfirmingPassword] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
   const sentinel = useRef<HTMLDivElement>(null);
+  const passwordDialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  useEffect(() => {
+    const dialog = passwordDialog.current;
+    if (!dialog) return;
+    if (passwordConfirmation && !dialog.open) dialog.showModal();
+    else if (!passwordConfirmation && dialog.open) dialog.close();
+  }, [passwordConfirmation]);
 
   async function loadUsers(nextPage = 0, append = false) {
     setLoadingUsers(true);
     try {
       const result = await getJson(`/admin/users?search=${encodeURIComponent(search)}&page=${nextPage}&size=60`) as UserPage;
-      setUsers(previous => append ? [...previous, ...result.items] : result.items); setPage(result.page); setHasNext(result.hasNext);
-    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível carregar usuários."); }
-    finally { setLoadingUsers(false); }
+      setUsers(previous => append ? [...previous, ...result.items] : result.items);
+      setPage(result.page);
+      setHasNext(result.hasNext);
+    } catch (error) {
+      if (!append) { setUsers([]); setHasNext(false); }
+      setToast({ kind: "error", message: error instanceof Error ? error.message : "Não foi possível carregar usuários." });
+    } finally { setLoadingUsers(false); }
   }
+
   async function loadInvites() {
     setLoadingInvites(true);
-    try { setInvites((await getJson("/admin/users/invitations")) as Invite[]); }
-    catch (e) { setError(e instanceof Error ? e.message : "Não foi possível carregar convites."); }
+    try { setInvites(await getJson("/admin/users/invitations") as Invite[]); }
+    catch (error) { setToast({ kind: "error", message: error instanceof Error ? error.message : "Não foi possível carregar convites." }); }
     finally { setLoadingInvites(false); }
   }
+
   async function reload() { await Promise.all([loadUsers(0), loadInvites()]); }
-  useEffect(() => { const timer = window.setTimeout(() => { void reload(); }, 0); return () => window.clearTimeout(timer); // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => {
-    const element = sentinel.current; if (!element) return;
-    const observer = new IntersectionObserver(entries => { if (entries[0]?.isIntersecting && hasNext && !loadingUsers) void loadUsers(page + 1, true); }, { rootMargin: "240px" });
-    observer.observe(element); return () => observer.disconnect(); // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasNext, loadingUsers, page]);
-
-  async function action(path: string, method = "POST", body?: object, successMessage = "Operação concluída.", recipient?: string) {
-    setError(""); setSuccess(""); setActiveAction(`${method}:${path}`); setDeliveryEmail(recipient || "");
-    try { await requestJson(path, { method, ...(body ? { body: JSON.stringify(body) } : {}) }); setSuccess(successMessage); await reload(); }
-    catch (e) { setError(e instanceof Error ? e.message : "Não foi possível concluir."); }
-    finally { setActiveAction(""); setDeliveryEmail(""); }
-  }
-  async function invite(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(""); setSuccess(""); setSendingInvite(true); setDeliveryEmail(email.trim());
-    try {
-      if (!invitePassword) throw new Error("Informe sua senha atual para confirmar o convite.");
-      const { proof } = stepUpSchema.parse(await requestJson("/auth/step-up", { method: "POST", body: JSON.stringify({ currentPassword: invitePassword }) }));
-      await requestJson("/admin/users", { method: "POST", headers: { "Idempotency-Key": crypto.randomUUID(), "X-Step-Up-Proof": proof }, body: JSON.stringify({ email: email.trim(), role: inviteRole }) });
-      setEmail(""); setInvitePassword(""); setSuccess("Convite registrado. O envio do e-mail foi solicitado; a entrega ainda pode estar pendente."); await reload();
-    }
-    catch (e) { setError(e instanceof Error ? e.message : "Não foi possível convidar."); }
-    finally { setSendingInvite(false); setDeliveryEmail(""); }
-  }
-  async function resetPassword(user: User) {
-    if (!stepUpPassword) { setError("Informe sua senha atual para solicitar a redefinição."); return; }
-    setError(""); setSuccess(""); setActiveAction(`POST:/admin/users/${user.id}/password-reset`); setDeliveryEmail(user.email);
-    try {
-      const { proof } = stepUpSchema.parse(await requestJson("/auth/step-up", { method: "POST", body: JSON.stringify({ currentPassword: stepUpPassword }) }));
-      await requestJson(`/admin/users/${user.id}/password-reset`, { method: "POST", headers: { "X-Step-Up-Proof": proof } });
-      setStepUpPassword(""); setSuccess("Pedido de redefinição registrado. O envio do e-mail foi solicitado; a entrega ainda pode estar pendente.");
-    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível solicitar a redefinição."); }
-    finally { setActiveAction(""); setDeliveryEmail(""); }
-  }
-  async function changeAuthorization(user: User, kind: AuthorizationKind, value: string, revoke = false) {
-    const reason = authorizationReason.trim(); if (!reason) { setError("Informe o motivo auditável."); return; }
-    setError(""); setSuccess(""); setAuthorizationBusy(true);
-    try {
-      let proof = "";
-      if (kind === "role") { if (!stepUpPassword) { setError("Confirme sua senha para alterar papéis."); return; } proof = (await requestJson("/auth/step-up", { method: "POST", body: JSON.stringify({ currentPassword: stepUpPassword }) }) as { proof: string }).proof; }
-      const path = kind === "role" ? `/users/${user.id}/roles${revoke ? `/${encodeURIComponent(value)}` : ""}` : `/users/${user.id}/grants${revoke ? `/${encodeURIComponent(value)}` : ""}`;
-      const headers: Record<string, string> = { "Idempotency-Key": crypto.randomUUID() }; if (kind === "role") headers["X-Step-Up-Proof"] = proof;
-      const init: RequestInit = { method: revoke ? "DELETE" : "POST", headers };
-      if (revoke) { const clinic = kind === "grant" && authorizationClinicId.trim() ? `&clinicId=${encodeURIComponent(authorizationClinicId.trim())}` : ""; await requestJson(`${path}?reason=${encodeURIComponent(reason)}${clinic}`, init); }
-      else { init.body = JSON.stringify(kind === "role" ? { role: value, reason, stepUpProof: proof } : { permission: value, reason, ...(authorizationClinicId.trim() ? { clinicId: authorizationClinicId.trim() } : {}) }); await requestJson(path, init); }
-      setSuccess("Autorização atualizada."); setAuthorizationReason(""); setStepUpPassword(""); setAuthorizationClinicId(""); await loadUsers(0);
-    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível atualizar a autorização."); }
-    finally { setAuthorizationBusy(false); }
-  }
-
-  const actionInProgress = sendingInvite || Boolean(activeAction);
-  return <main>
-    <button onClick={onBack}>← Voltar</button><h1>Gerenciar usuários</h1>
-    {error && <p className="form-error" role="alert">{error}</p>}{success && <p className="form-success" role="status">{success}</p>}
-    {deliveryEmail && <p className="form-progress" role="status">Solicitando processamento do e-mail para {deliveryEmail} <span className="loading-spinner" aria-label="Processando" /></p>}
-    <section className="card admin-section"><h2>Novo convite</h2><form className="admin-form" onSubmit={event => void invite(event)}><label>E-mail<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} disabled={sendingInvite} required /></label><label>Papel inicial<select value={inviteRole} onChange={e => setInviteRole(e.target.value)} disabled={sendingInvite}>{roles.map(role => <option key={role} value={role}>{role}</option>)}</select></label><label>Senha atual<input type="password" autoComplete="current-password" value={invitePassword} onChange={e => setInvitePassword(e.target.value)} disabled={sendingInvite} required /></label><button className="primary" type="submit" disabled={sendingInvite}>{sendingInvite ? "Enviando convite…" : "Enviar convite"}</button></form>{sendingInvite && <p role="status">Confirmando a ação e enviando o convite…</p>}</section>
-    <section className="card admin-section"><h2>Convites pendentes</h2>{loadingInvites && <p role="status">Carregando convites…</p>}{!loadingInvites && invites.map(i => { const renewKey = `POST:/admin/users/invitations/${i.id}/renew`; const cancelKey = `POST:/admin/users/invitations/${i.id}/cancel`; return <div className="admin-row" key={i.id}><span>{i.email}<small> expira em {new Date(i.expiresAt).toLocaleString()}</small></span><div className="admin-actions"><button className="admin-action" disabled={actionInProgress} onClick={() => void action(`/admin/users/invitations/${i.id}/renew`, "POST", undefined, "Renovação registrada. O envio do e-mail foi solicitado; a entrega ainda pode estar pendente.", i.email)}>Renovar</button><button className="admin-action" disabled={actionInProgress} onClick={() => void action(`/admin/users/invitations/${i.id}/cancel`, "POST", undefined, "Convite cancelado.")}>Cancelar</button></div>{activeAction === renewKey || activeAction === cancelKey ? <span className="admin-action-state" role="status">Processando…</span> : null}</div>; })}{!loadingInvites && !invites.length && <p>Nenhum convite pendente.</p>}</section>
-    <section className="card admin-section"><h2>Usuários</h2><label>Senha atual para operações administrativas<input type="password" autoComplete="current-password" value={stepUpPassword} onChange={e => setStepUpPassword(e.target.value)} /></label><div className="admin-form"><label>Pesquisar nome ou e-mail<input value={search} onChange={e => setSearch(e.target.value)} /></label><button onClick={() => void loadUsers(0)}>Pesquisar</button></div>{users.map(u => { const resetKey = `POST:/admin/users/${u.id}/password-reset`; const activationKey = `PATCH:/admin/users/${u.id}/activation`; const open = authorizationUser === u.id; const grantText = u.grants?.map(g => `${g.permission}${g.clinicId ? ` [${g.scopeType}:${g.clinicId}]` : " [GLOBAL]"}`).join(", ") || u.permissions?.join(", ") || "nenhum"; return <div className="admin-row" key={u.id}><span>{u.name || "Primeiro acesso pendente"} — {u.email}<small><br />Papéis: {u.roles?.join(", ") || "nenhum"}<br />Grants: {grantText}</small></span><div className="admin-actions"><button className="admin-action" disabled={actionInProgress} onClick={() => void resetPassword(u)}>Resetar senha</button><button className="admin-action" disabled={actionInProgress} onClick={() => void action(`/admin/users/${u.id}/activation`, "PATCH", { active: !u.active }, u.active ? "Usuário desativado." : "Usuário ativado.")}>{u.active ? "Desativar" : "Ativar"}</button><button className="admin-action" aria-expanded={open} aria-controls={`authorization-${u.id}`} onClick={() => setAuthorizationUser(open ? null : u.id)}>Papéis e grants</button></div>{activeAction === resetKey || activeAction === activationKey ? <span className="admin-action-state" role="status">Processando…</span> : null}{open && <AuthorizationControls user={u} busy={authorizationBusy} reason={authorizationReason} setReason={setAuthorizationReason} role={authorizationRole} setRole={setAuthorizationRole} grant={authorizationGrant} setGrant={setAuthorizationGrant} clinicId={authorizationClinicId} setClinicId={setAuthorizationClinicId} onChange={(kind, value, revoke) => void changeAuthorization(u, kind, value, revoke)} />}</div>; })}<div ref={sentinel} aria-hidden="true" />{loadingUsers && <p role="status">Carregando usuários…</p>}{!loadingUsers && !hasNext && users.length > 0 && <p>Todos os {users.length} usuários foram carregados.</p>}</section>
-  </main>;
-}
+... (+169 lines) [see remaining: rtk proxy git show HEAD:src/features/admin-users/pages/AdminUsersPage.tsx | tail -n +104]

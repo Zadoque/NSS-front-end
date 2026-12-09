@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { requestJson } from "../../../shared/api/http";
 import { PasswordField } from "../components/PasswordField";
+import { BrandMark } from "../../../shared/brand/BrandMark";
 
 export function FirstAccessPage({ onDone }: { onDone: () => void }) {
   const token = new URLSearchParams(window.location.search).get("token") || "";
@@ -44,6 +45,7 @@ export function FirstAccessPage({ onDone }: { onDone: () => void }) {
   return (
     <main className="auth-page">
       <section className="card auth-card">
+        <BrandMark />
         <h1>Primeiro acesso</h1>
         {done ? (
           <>
@@ -53,8 +55,8 @@ export function FirstAccessPage({ onDone }: { onDone: () => void }) {
         ) : loading ? <p role="status">Validando convite…</p> : !email ? <p className="form-error">{error || "Convite inválido ou expirado."}</p> : (
           <form onSubmit={submit}>
             <p>Olá, <strong>{email}</strong>. Preencha os campos abaixo:</p>
-            <label>Nome</label>
-            <input value={name} onChange={(e) => setName(e.target.value)} required />
+            <label htmlFor="first-access-name">Nome</label>
+            <input id="first-access-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
             <label htmlFor="first-access-password">Senha</label>
             <PasswordField id="first-access-password" label="Senha" minLength={12} value={password} onChange={(e) => setPassword(e.target.value)} required />
             <label htmlFor="first-access-confirmation">Confirme a senha</label>

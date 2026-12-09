@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { requestJson } from "../../../shared/api/http";
 import { isDemo } from "../../dashboard/api/sources/dataSource";
+import { isLocalMock } from "../../../shared/api/runtime";
 
 type Result = { id: string; title?: string; disease?: string; competence?: string; slug?: string };
 type SearchResponse = { posts: Result[]; bulletins: Result[]; totalElements: number };
@@ -16,7 +17,7 @@ export function PublicSearchPage() {
     const normalized = query.trim();
     if (normalized.length < 2) { setError("Informe ao menos 2 caracteres."); return; }
     if (from && to && from > to) { setError("A data inicial deve ser anterior ou igual à data final."); return; }
-    if (isDemo) { setResults({ posts: [], bulletins: [], totalElements: 0 }); setError(null); return; }
+    if (isDemo && !isLocalMock) { setResults({ posts: [], bulletins: [], totalElements: 0 }); setError(null); return; }
     setError(null);
     try {
       const params = new URLSearchParams({ q: normalized, type: "all" });
