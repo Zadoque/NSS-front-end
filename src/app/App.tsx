@@ -53,7 +53,7 @@ export function App() {
           ? "Buscar | NSS — UENF"
         : "NSS — Núcleo de Situação de Saúde";
     if (headingReady && previousPath.current !== path) {
-      const shouldFocusHeading = previousPath.current !== null || path !== "/";
+      const shouldFocusHeading = previousPath.current !== null;
       previousPath.current = path;
       if (!shouldFocusHeading) return;
       document.querySelector("h1")?.setAttribute("tabindex", "-1");
