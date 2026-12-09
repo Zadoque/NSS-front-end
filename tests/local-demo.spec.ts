@@ -10,6 +10,10 @@ async function loginAsAdmin(page: Parameters<typeof login>[0]) {
 }
 
 test("demonstração local apresenta conteúdo público sintético e permite busca", async ({ page }) => {
+  const homeApiRequests: string[] = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname.startsWith("/api/public/")) homeApiRequests.push(request.url());
+  });
   await page.goto("/");
   const headerLogo = page.locator(".site-brand img");
   await expect(headerLogo).toBeVisible();
@@ -23,8 +27,10 @@ test("demonstração local apresenta conteúdo público sintético e permite bus
   });
   expect(validation).toBe("ok");
   await expect(page.getByRole("button", { name: "Restaurar demonstração" })).toBeVisible();
-  await expect(page.getByText("Conheça o painel de demonstração do NSS", { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Todas as notícias" }).click();
+  await expect(page.getByRole("link", { name: "Mapa de saúde humana" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Notícias recentes" })).toHaveCount(0);
+  expect(homeApiRequests).toEqual([]);
+  await page.goto("/noticias");
   await page.getByRole("link", { name: /Conheça o painel de demonstração/ }).click();
   await expect(page.getByText("NOTÍCIA FICTÍCIA · DEMONSTRAÇÃO")).toBeVisible();
   await page.goto("/boletins");
@@ -36,38 +42,9 @@ test("demonstração local apresenta conteúdo público sintético e permite bus
   await expect(page.getByRole("link", { name: /Conheça o painel/ })).toBeVisible();
 });
 
-test("confirma o e-mail do pedido e copia o link de acompanhamento local", async ({ page, context }) => {
+test("solicitação de acesso não está disponível na interface pública", async ({ page }) => {
   await page.goto("/solicitar-acesso");
-  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(page.url()).origin });
-  await page.getByLabel("Nome", { exact: true }).fill("Ana Silva");
-  await page.getByLabel("E-mail", { exact: true }).fill("ana@example.org");
-  await page.getByLabel("Saúde humana", { exact: true }).check();
-  await page.getByLabel("Justificativa", { exact: true }).fill("Acesso para atividade de vigilância e pesquisa institucional.");
-  await page.getByRole("button", { name: /Revisar solicitação/ }).click();
-  await page.getByLabel(/Confirmo que revisei/).check();
-  await page.getByLabel(/Li o aviso de privacidade/).check();
-  await page.getByRole("button", { name: "Enviar solicitação" }).click();
-  await expect(page.locator("[role=status].fixed")).toContainText("Confirme o e-mail enviado");
-  await expect(page.locator(".form-success")).toContainText("LOCAL-");
-  await expect(page.locator(".form-success")).not.toContainText("DEMO-");
-  const trackingLink = page.getByRole("link", { name: "Acompanhar esta solicitação de demonstração" });
-  const href = await trackingLink.getAttribute("href");
-  await page.getByRole("button", { name: "Copiar link de acompanhamento" }).click();
-  await expect(page.locator("[role=status].fixed")).toContainText("Link de acompanhamento copiado");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(href!, page.url()).href);
-  const trackingUrl = new URL(href!, page.url());
-  expect(trackingUrl.searchParams.get("secret")).toBeTruthy();
-  expect(trackingUrl.searchParams.has("protocol")).toBe(false);
-  await page.goto(trackingUrl.href);
-  await expect(page.getByLabel("Protocolo", { exact: true }).first()).toHaveValue("");
-  await expect(page.getByLabel("Protocolo", { exact: true }).first()).toHaveAttribute("placeholder", "protocolo recebido no email");
-  const trackingSecret = page.getByLabel("Segredo de acompanhamento", { exact: true });
-  await expect(trackingSecret).toHaveValue(trackingUrl.searchParams.get("secret")!);
-  await expect(trackingSecret).toHaveAttribute("type", "password");
-  await page.getByRole("button", { name: "Mostrar senha" }).click();
-  await expect(trackingSecret).toHaveAttribute("type", "text");
-  await page.getByRole("button", { name: "Esconder senha" }).click();
-  await expect(trackingSecret).toHaveAttribute("type", "password");
+  await expect(page.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
 });
 
 test("indica anos sem publicação e não consulta esse recorte", async ({ page }) => {

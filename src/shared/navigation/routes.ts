@@ -30,14 +30,14 @@ export const CLIENT_ROUTE_PATHS = [
 ] as const;
 
 export const PUBLIC_LAYOUT_PATHS = new Set<string>([
-  ROUTES.home, ROUTES.about, ROUTES.news, ROUTES.bulletins, ROUTES.search, ROUTES.privacy,
-  ROUTES.terms, ROUTES.accessRequest, ROUTES.accessVerification, ROUTES.accessTracking,
+  ROUTES.home, ROUTES.dashboard, ROUTES.animalEpidemiology, ROUTES.about, ROUTES.news, ROUTES.bulletins, ROUTES.search, ROUTES.privacy,
+  ROUTES.terms,
 ]);
 export const AUTHENTICATED_LAYOUT_PATHS = new Set<string>([
   ROUTES.dashboard, ROUTES.animalEpidemiology, ROUTES.users, ROUTES.adminAccessRequests, ROUTES.municipalUploads, ROUTES.animalNotifications, ROUTES.clinicInvitation,
 ]);
 export const PROD_MOCK_BLOCKED_PATHS = new Set<string>([
-  ROUTES.firstAccess, ROUTES.resetPassword, ROUTES.forgotPassword, ROUTES.clinicInvitation, ROUTES.users, ROUTES.adminAccessRequests, ROUTES.municipalUploads, ROUTES.animalEpidemiology,
+  ROUTES.firstAccess, ROUTES.resetPassword, ROUTES.forgotPassword, ROUTES.clinicInvitation, ROUTES.users, ROUTES.adminAccessRequests, ROUTES.municipalUploads,
 ]);
 
 export function isClientRoute(path: string): boolean {

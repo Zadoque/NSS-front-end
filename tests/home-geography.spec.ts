@@ -3,27 +3,25 @@ import { login } from "./helpers";
 
 const externalBuild = Boolean(process.env.PLAYWRIGHT_BASE_URL);
 
-test("institutional home, links and browser history", async ({ page }) => {
+test("public home exposes maps without news panels or registration", async ({ page }) => {
+  const hiddenContentRequests: string[] = [];
+  page.on("request", request => {
+    if (/\/api\/(public\/)?(posts|bulletins)/.test(new URL(request.url()).pathname)) hiddenContentRequests.push(request.url());
+  });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Boletins e indicadores de saúde para consulta",
+    "Mapas epidemiológicos para consulta pública",
   );
-  await expect(page.getByRole("heading", { name: "Escolha o que deseja consultar" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Notícias recentes" })).toBeVisible();
-  if (externalBuild) {
-    await expect(page.locator("main")).toContainText(/snapshot estático de dados reais|dados sintéticos/);
-  } else {
-    await expect(page.getByRole("link", { name: /Conheça o painel de demonstração do NSS/ })).toBeVisible();
-  }
-  await page.getByRole("link", { name: /Acessar painéis/ }).click();
-  await expect(page).toHaveURL(/\/login$/);
-  await login(page);
-  await page.getByRole("link", { name: "Página inicial" }).click();
-  await expect(page).toHaveURL(/\/$/);
-  await page.goBack();
-  await expect(
-    page.getByRole("heading", { name: "Escolha o território" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sobre as consultas" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Notícias recentes|Boletins/ })).toHaveCount(0);
+  await expect(page.getByText(/Indicadores epidemiológicos/i)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Solicitar acesso/ })).toHaveCount(0);
+  expect(hiddenContentRequests).toEqual([]);
+  await page.getByRole("link", { name: "Mapa de saúde humana" }).click();
+  await expect(page).toHaveURL(/\/mapa$/);
+  await expect(page).not.toHaveURL(/\/login$/);
+  await page.goto("/solicitar-acesso");
+  await expect(page.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
 });
 
 test("public About page renders the institutional fallback in demo", async ({ page }) => {
@@ -132,47 +130,6 @@ test("published news renders the validated RichDocument contract", async ({ page
   await expect(page.locator('a[href^="javascript:"]')).toHaveCount(0);
 });
 
-test("access request maps the selected purpose to requested permissions after review", async ({ page }) => {
-  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), "Este cenário usa o servidor API local, não o build prod-mock.");
-  let submitted: Record<string, unknown> | null = null;
-  let submissionKey = "";
-  await page.route("**/api/v1/auth/csrf", route => route.fulfill({ status: 204, headers: { "Set-Cookie": "XSRF-TOKEN=csrf-test; Path=/; SameSite=Strict" } }));
-  await page.route("**/api/public/access-requests", async route => {
-    submitted = route.request().postDataJSON() as Record<string, unknown>;
-    submissionKey = route.request().headers()["idempotency-key"] || "";
-    await route.fulfill({ status: 202, json: { accepted: true, message: "Solicitação recebida.", trackingHint: "NSS-123456789ABC:tracking-secret" } });
-  });
-  await page.goto(`${process.env.PLAYWRIGHT_API_BASE_URL || "http://127.0.0.1:39174"}/solicitar-acesso`);
-  await page.getByLabel("Nome", { exact: true }).fill("Ana Silva");
-  await page.getByLabel("E-mail", { exact: true }).fill("ana@example.org");
-  await page.getByLabel("Ambas", { exact: true }).check();
-  await page.getByLabel("Justificativa", { exact: true }).fill("                    ");
-  await page.getByRole("button", { name: /Revisar solicitação/ }).click();
-  await expect(page.getByRole("alert")).toContainText("sem contar espaços");
-  await expect(page.getByLabel("Justificativa", { exact: true })).toBeFocused();
-  await page.getByLabel("Justificativa", { exact: true }).fill("Acesso para atividade de vigilância e pesquisa institucional.");
-  await page.getByRole("button", { name: /Revisar solicitação/ }).click();
-  await expect(page.getByRole("heading", { name: "Revise antes de enviar" })).toBeVisible();
-  await expect(page.getByText("Saúde humana e saúde animal")).toBeVisible();
-  await page.getByLabel(/Confirmo que revisei/).check();
-  await page.getByLabel(/Li o aviso de privacidade/).check();
-  await page.getByRole("button", { name: "Voltar e editar" }).click();
-  await expect(page.getByLabel("Justificativa")).toHaveValue("Acesso para atividade de vigilância e pesquisa institucional.");
-  await page.getByRole("button", { name: /Revisar solicitação/ }).click();
-  await expect(page.getByLabel(/Confirmo que revisei/)).not.toBeChecked();
-  await page.getByLabel(/Confirmo que revisei/).check();
-  await page.getByLabel(/Li o aviso de privacidade/).check();
-  await page.getByRole("button", { name: "Enviar solicitação" }).click();
-  await expect(page.locator(".form-success")).toContainText("Solicitação recebida");
-  await expect(page.locator(".form-success")).toContainText("NSS-123456789ABC:tracking-secret");
-  await expect(page.locator("[role=status].fixed")).toContainText("Confirme o e-mail enviado");
-  await expect(page.getByText(/não comprova que a mensagem foi entregue/)).toBeVisible();
-  expect(submissionKey).toMatch(/^[0-9a-f-]{36}$/i);
-  expect(submitted?.requestedPermissions).toEqual(["map.human.view", "map.animal.view"]);
-  expect(submitted?.requestedRole).toBeUndefined();
-  expect(submitted?.reason).toBe("Acesso para atividade de vigilância e pesquisa institucional.");
-});
-
 for (const width of [375, 1440]) {
   test(`selectors, search and breadcrumb synchronize at ${width}px`, async ({
     page,
@@ -184,7 +141,7 @@ for (const width of [375, 1440]) {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBeTruthy();
-    await page.getByRole("link", { name: /Acessar painéis/ }).click();
+    await page.goto("/login");
     await login(page);
     await expect(page.getByLabel("Estado", { exact: true })).toBeDisabled();
     await page.getByLabel("Região", { exact: true }).selectOption("SE");

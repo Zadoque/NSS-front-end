@@ -22,13 +22,13 @@ test("Java adapter uses filters, zero, empty, loading and retry without demo fal
       const filters = {
         disease: params.get("disease"),
         year: Number(params.get("year")),
-        month: Number(params.get("month")),
+        month: params.has("month") ? Number(params.get("month")) : null,
       };
       await new Promise((resolve) => setTimeout(resolve, 350));
       const items =
         filters.disease === "DENG" &&
         filters.year === 2026 &&
-        filters.month === 1
+        (filters.month === null || filters.month === 1)
           ? [
               {
                 cdUf: "33",
@@ -45,11 +45,11 @@ test("Java adapter uses filters, zero, empty, loading and retry without demo fal
   await page.route("**/api/v1/epidemiology/districts?**", async (route) => {
     if (failing) return route.fulfill({ status: 503, body: "" });
     const params = new URL(route.request().url()).searchParams;
-    const isDeng = params.get("disease") === "DENG" && params.get("year") === "2026" && params.get("month") === "1";
+    const isDeng = params.get("disease") === "DENG" && params.get("year") === "2026" && (!params.has("month") || params.get("month") === "1");
     return route.fulfill({ json: {
       metric: "notifications",
       geography: "DISTRICT",
-      filters: { disease: params.get("disease"), year: Number(params.get("year")), month: Number(params.get("month")) },
+      filters: { disease: params.get("disease"), year: Number(params.get("year")), month: params.has("month") ? Number(params.get("month")) : null },
       totalNotifications: isDeng ? 0 : null,
       coverage: { status: isDeng ? "AVAILABLE" : "UNAVAILABLE", mappedNotificationsTotal: 0, unmappedNotificationsTotal: 0 },
       items: isDeng ? [{ code: "CG_DIST_SEDE", name: "Distrito Sede", notificationsTotal: 0, parentDistrictId: null }] : [],

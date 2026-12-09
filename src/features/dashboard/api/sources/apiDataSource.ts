@@ -1,7 +1,11 @@
-import { getJson } from "../../../../shared/api/http";
+import { getJson, getPublicJson } from "../../../../shared/api/http";
+import { realAuth } from "../../../auth/model/realAuth";
 import type { EpidemiologyDataSource, EpidemiologyRequest, EpidemiologyResponse } from "../../domain/epidemiologyTypes";
 import { animalEpidemiologyResponseSchema, animalMetadataResponseSchema, diseasesResponseSchema, epidemiologyResponseSchema, metadataResponseSchema } from "../epidemiologySchemas";
 import { dailyCache } from "../../cache/dailyCache";
+
+const readAnalytics = (path: string) => realAuth.getAccessToken() ? getJson(path) : getPublicJson(path);
+const visibilityKey = () => realAuth.getSession()?.id ? `account:${realAuth.getSession()!.id}` : "public";
 
 let metadataCache: Awaited<ReturnType<typeof readMetadata>> | null = null;
 let metadataLoadedAt = 0;
@@ -10,13 +14,13 @@ let animalMetadataCache: Awaited<ReturnType<typeof readAnimalMetadata>> | null =
 let animalMetadataLoadedAt = 0;
 let animalMetadataRequest: Promise<Awaited<ReturnType<typeof readAnimalMetadata>>> | null = null;
 async function readMetadata() {
-  const value = await getJson("/epidemiology/metadata");
+  const value = await readAnalytics("/epidemiology/metadata");
   const parsed = metadataResponseSchema.safeParse(value);
   if (!parsed.success) throw new Error("Metadata inválida.");
   return parsed.data;
 }
 async function readAnimalMetadata() {
-  const value = await getJson("/animal/epidemiology/metadata?sourceDataset=ESPORO_HISTORICAL_GABRIEL");
+  const value = await readAnalytics("/animal/epidemiology/metadata?sourceDataset=ESPORO_HISTORICAL_GABRIEL");
   const parsed = animalMetadataResponseSchema.safeParse(value);
   if (!parsed.success) throw new Error("Metadata animal inválida.");
   return parsed.data;
@@ -76,7 +80,7 @@ export const apiDataSource: EpidemiologyDataSource = {
       if (request.year !== "ALL") params.set("competence", request.month === "ALL" ? String(request.year) : `${request.year}-${String(request.month).padStart(2, "0")}`);
       const path = `/animal/epidemiology/municipalities?${params}`;
       const cachePath = `${path}&publicationFingerprint=${encodeURIComponent(animalMetadata.publicationFingerprint)}`;
-      const value = await dailyCache(cachePath, () => getJson(path), (candidate): candidate is unknown => animalEpidemiologyResponseSchema.safeParse(candidate).success);
+      const value = await dailyCache(`${visibilityKey()}:${cachePath}`, () => readAnalytics(path), (candidate): candidate is unknown => animalEpidemiologyResponseSchema.safeParse(candidate).success);
       const parsed = animalEpidemiologyResponseSchema.safeParse(value);
       if (!parsed.success) throw new Error("Resposta de esporotricose inválida.");
       const items = parsed.data.items.map(item => ({ code: item.municipalityIbgeCode, name: item.municipalityName ?? item.municipalityIbgeCode, notificationsTotal: item.notificationsTotal }));
@@ -102,7 +106,7 @@ export const apiDataSource: EpidemiologyDataSource = {
           : request.geography.toLowerCase();
     const path = `/epidemiology/${endpoint}?${params}`;
     const cachePath = `${path}&publicationFingerprint=${encodeURIComponent(metadata.publicationFingerprint)}`;
-    const value = await dailyCache(cachePath, () => getJson(path), (candidate): candidate is unknown => {
+    const value = await dailyCache(`${visibilityKey()}:${cachePath}`, () => readAnalytics(path), (candidate): candidate is unknown => {
       try { parseCases(candidate, request); return true; } catch { return false; }
     });
     return parseCases(value, request);

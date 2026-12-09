@@ -206,7 +206,7 @@ export function AboutPage() {
             <p className="section-label">CONTATO E TRANSPARÊNCIA</p>
             <h2 id="transparency-heading" tabIndex={-1}>Canais institucionais</h2>
             <p>Os canais oficiais de atendimento serão publicados após validação institucional.</p>
-            <p><a href="/solicitar-acesso">Solicitar acesso</a> · <a href="/privacidade">Política de privacidade</a> · <a href="/termos">Termos de uso</a></p>
+            <p><a href="/privacidade">Política de privacidade</a> · <a href="/termos">Termos de uso</a></p>
           </section>
         </div>
         <a className="about-return" href="#about-toc-heading">Voltar ao sumário de Sobre</a>

@@ -25,6 +25,18 @@ export async function getJson(path: string, allowRefresh = true): Promise<unknow
   return body;
 }
 
+export async function getPublicJson(path: string): Promise<unknown> {
+  if (isLocalMock) return localMockRequest(path);
+  const base = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+  const response = await fetch(`${base}/api/v1${path}`, {
+    credentials: "omit",
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) throw new Error(`Falha na consulta (${response.status}).`);
+  return response.json();
+}
+
 let csrfPromise: Promise<string> | null = null;
 
 async function csrfToken(): Promise<string> {

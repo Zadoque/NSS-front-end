@@ -13,10 +13,10 @@ import { resetLocalMock, resetLocalMockSession } from "../shared/api/localMock";
 export function App() {
   const auth: AuthClient = isDemo ? mockAuth : realAuth;
   const [path, setPath] = useState(window.location.pathname);
-  const previousPath = useRef(path);
+  const previousPath = useRef<string | null>(null);
   const { session, ready: authReady, logout: logoutSession } = useSession(auth, isDemo);
-  const headingReady = path === "/" || authReady;
   const publicLayout = PUBLIC_LAYOUT_PATHS.has(path) || path.startsWith(`${ROUTES.news}/`);
+  const headingReady = path === "/" || publicLayout || authReady;
   const sharedNavigation = publicLayout || AUTHENTICATED_LAYOUT_PATHS.has(path) || (path === ROUTES.login && !!session);
   useEffect(() => {
     const update = () => setPath(window.location.pathname);
@@ -53,7 +53,9 @@ export function App() {
           ? "Buscar | NSS — UENF"
         : "NSS — Núcleo de Situação de Saúde";
     if (headingReady && previousPath.current !== path) {
+      const shouldFocusHeading = previousPath.current !== null || path !== "/";
       previousPath.current = path;
+      if (!shouldFocusHeading) return;
       document.querySelector("h1")?.setAttribute("tabindex", "-1");
       document.querySelector("h1")?.focus();
     }
@@ -90,7 +92,7 @@ export function App() {
       window.alert("Não foi possível encerrar a sessão. Tente novamente.");
     }
   }
-  if (!authReady && path !== "/") return <main><p role="status">Verificando sessão…</p></main>;
+  if (!authReady && path !== "/" && !publicLayout) return <main><p role="status">Verificando sessão…</p></main>;
   const go = (nextPath: string) => {
     window.history.pushState(null, "", nextPath);
     setPath(window.location.pathname);

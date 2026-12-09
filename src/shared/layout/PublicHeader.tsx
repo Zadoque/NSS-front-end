@@ -5,6 +5,8 @@ import { ROUTES } from "../navigation/routes";
 
 const links = [
   [ROUTES.home, "Início"],
+  [ROUTES.dashboard, "Mapa humano"],
+  [ROUTES.animalEpidemiology, "Mapa animal"],
   [ROUTES.news, "Notícias"],
   [ROUTES.bulletins, "Boletins"],
   [ROUTES.about, "Sobre"],
@@ -17,8 +19,6 @@ export function PublicHeader({ path, session, onLogout }: { path: string; sessio
   const authHref = session ? ROUTES.dashboard : ROUTES.login;
   const authLabel = session ? "Meu painel" : "Entrar";
   const privateLinks = session ? [
-    ["/mapa", "Painel epidemiológico"],
-    [ROUTES.animalEpidemiology, "Painel epidemiológico animal"],
     ["/sobre#dados-animais", "Dados e metodologia animal"],
     ["/notificacoes-animais", "Registrar notificação veterinária"],
     ...(session.permissions.includes("MUNICIPAL_UPLOAD") ? [["/uploads-municipais", "Envios municipais"]] : []),

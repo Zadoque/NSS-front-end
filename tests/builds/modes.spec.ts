@@ -13,7 +13,7 @@ test.describe("prod-mock sem backend", () => {
 
   test("entrada pública, mapa, ranking e logout sem credenciais", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText(/Neste acesso, o mapa usa um snapshot estático/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Mapa de saúde animal" })).toBeVisible();
     await page.goto("/login");
     await expect(page.locator("input")).toHaveCount(0);
     await page.getByRole("button", { name: "Entrar na demonstração" }).click();
