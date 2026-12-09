@@ -44,6 +44,8 @@ test("confirma o e-mail do pedido e copia o link de acompanhamento local", async
   await page.getByLabel(/Li o aviso de privacidade/).check();
   await page.getByRole("button", { name: "Enviar solicitação" }).click();
   await expect(page.locator("[role=status].fixed")).toContainText("Confirme o e-mail enviado");
+  await expect(page.locator(".form-success")).toContainText("LOCAL-");
+  await expect(page.locator(".form-success")).not.toContainText("DEMO-");
   const trackingLink = page.getByRole("link", { name: "Acompanhar esta solicitação de demonstração" });
   const href = await trackingLink.getAttribute("href");
   await page.getByRole("button", { name: "Copiar link de acompanhamento" }).click();
