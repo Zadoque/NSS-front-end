@@ -49,6 +49,13 @@ test("confirma o e-mail do pedido e copia o link de acompanhamento local", async
   await page.getByRole("button", { name: "Copiar link de acompanhamento" }).click();
   await expect(page.locator("[role=status].fixed")).toContainText("Link de acompanhamento copiado");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(href!, page.url()).href);
+  const trackingUrl = new URL(href!, page.url());
+  expect(trackingUrl.searchParams.get("secret")).toBeTruthy();
+  expect(trackingUrl.searchParams.has("protocol")).toBe(false);
+  await page.goto(trackingUrl.href);
+  await expect(page.getByLabel("Protocolo", { exact: true }).first()).toHaveValue("");
+  await expect(page.getByLabel("Protocolo", { exact: true }).first()).toHaveAttribute("placeholder", "protocolo recebido no email");
+  await expect(page.getByLabel("Segredo de acompanhamento", { exact: true })).toHaveValue(trackingUrl.searchParams.get("secret")!);
 });
 
 test("indica anos sem publicação e não consulta esse recorte", async ({ page }) => {

@@ -170,7 +170,7 @@ export async function localMockRequest(path: string, init: RequestInit = {}): Pr
     const secret = `LOCAL-${id.slice(-8)}`;
     current.accessRequests.push({ id, status: "PENDING", createdAt: new Date().toISOString(), applicantName: body.name, email: body.email, justification: body.reason, requestedPermissions: body.requestedPermissions, protocol, secret, emailVerifiedAt: null });
     persist();
-    return { accepted: true, message: "Solicitação registrada no ambiente de demonstração.", trackingHint: protocol, demoTrackingUrl: `/acompanhar-solicitacao?protocol=${encodeURIComponent(protocol)}&secret=${encodeURIComponent(secret)}` };
+    return { accepted: true, message: "Solicitação registrada no ambiente de demonstração.", trackingHint: secret, demoTrackingUrl: `/acompanhar-solicitacao?secret=${encodeURIComponent(secret)}` };
   }
   if (pathname === "/public/access-requests/status" && method === "GET") {
     const item = current.accessRequests.find((request) => request.protocol === url.searchParams.get("protocol") && request.secret === url.searchParams.get("secret"));

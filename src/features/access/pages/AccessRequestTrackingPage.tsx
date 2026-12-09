@@ -35,7 +35,7 @@ export function AccessRequestTrackingPage() {
     <p className="eyebrow">ACOMPANHAMENTO</p><h1>Acompanhar solicitação</h1>
     <p>Use o protocolo e o segredo recebidos ao solicitar acesso. Mantenha o segredo privado.</p>
     <form onSubmit={lookup}>
-      <label htmlFor="tracking-protocol">Protocolo</label><input id="tracking-protocol" value={protocol} onChange={event => setProtocol(event.target.value)} required />
+      <label htmlFor="tracking-protocol">Protocolo</label><input id="tracking-protocol" placeholder="protocolo recebido no email" value={protocol} onChange={event => setProtocol(event.target.value)} required />
       <label htmlFor="tracking-secret">Segredo de acompanhamento</label><input id="tracking-secret" type="password" autoComplete="off" value={secret} onChange={event => setSecret(event.target.value)} required />
       <button className="primary" disabled={busy}>{busy ? "Consultando…" : "Consultar protocolo"}</button>
     </form>
