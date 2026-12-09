@@ -14,7 +14,7 @@ export function ResetPasswordPage({ onDone }: { onDone: () => void }) {
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!token) return;
-    requestJson(`/auth/password-reset?token=${encodeURIComponent(token)}`)
+    requestJson(`/auth/first-access?token=${encodeURIComponent(token)}`)
       .then((result) => setEmail((result as { email: string }).email))
       .catch((cause) => setError(cause instanceof Error ? cause.message : "Link inválido ou expirado."));
   }, [token]);

@@ -76,8 +76,9 @@ export async function localMockRequest(path: string, init: RequestInit = {}): Pr
   if (pathname === "/auth/first-access" && method === "GET") {
     const token = url.searchParams.get("token");
     const invitation = current.invitations.find((item) => item.token === token);
-    if (!invitation) throw new Error("Convite inválido ou expirado.");
-    return { email: invitation.email };
+    if (invitation) return { email: invitation.email };
+    if (token === "local-reset" && resetEmail) return { email: resetEmail };
+    throw new Error("Link inválido ou expirado.");
   }
   if (pathname === "/auth/first-access" && method === "POST") {
     const invitation = current.invitations.find((item) => item.token === body.token && item.email === body.email);
