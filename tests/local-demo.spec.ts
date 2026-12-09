@@ -11,6 +11,10 @@ async function loginAsAdmin(page: Parameters<typeof login>[0]) {
 
 test("demonstração local apresenta conteúdo público sintético e permite busca", async ({ page }) => {
   await page.goto("/");
+  const headerLogo = page.locator(".site-brand img");
+  await expect(headerLogo).toBeVisible();
+  await expect.poll(() => headerLogo.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "/institutional/brands/nss-logo.svg");
   const validation = await page.evaluate(async () => {
     const api = await import("/src/shared/api/localMock.ts");
     const schema = await import("/src/features/home/api/publicPostSchemas.ts");
@@ -111,6 +115,21 @@ test("conta desativada não consegue iniciar sessão", async ({ page }) => {
   await page.getByLabel("Senha", { exact: true }).fill("123456");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("Credenciais DEMO inválidas");
+});
+
+test("persiste alterações locais e restaura os dados iniciais da demonstração", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.getByRole("link", { name: "Usuários", exact: true }).click();
+  const representative = page.getByRole("listitem").filter({ hasText: "representante@nss.local" });
+  await representative.getByRole("button", { name: "Desativar conta" }).click();
+  await page.reload();
+  await expect(page.getByRole("listitem").filter({ hasText: "representante@nss.local" }).getByText("Desativada")).toBeVisible();
+  await page.getByRole("button", { name: "Restaurar demonstração" }).click();
+  await page.goto("/login");
+  await page.getByLabel("E-mail", { exact: true }).fill("representante@nss.local");
+  await page.getByLabel("Senha", { exact: true }).fill("123456");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page).toHaveURL(/\/mapa$/);
 });
 
 test("administra usuários, usa busca por Enter e completa primeiro acesso", async ({ page }) => {
